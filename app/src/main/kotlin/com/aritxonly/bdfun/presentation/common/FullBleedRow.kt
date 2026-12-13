@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun.presentation.common
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.offset
@@ -27,7 +27,7 @@ internal fun FullBleedRow(
     verticalPadding: Dp = 0.dp,
     content: LazyListScope.() -> Unit,
 ) {
-    BoxWithConstraints(modifier) {
+    Box(modifier) {
         LazyRow(
             modifier = Modifier
                 .layout { measurable, constraints ->

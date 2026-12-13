@@ -32,7 +32,7 @@ private fun LibraryContent(runtime: LibraryRuntime, searchOverlayHost: LibrarySe
     // 批量操作时保留当前画面，避免每批成功后把下一页补到视口里再播放动画。
     val data by androidx.compose.runtime.key(runtime.data) {
         val rows = remember(runtime.data) { runtime.data.state.filterNot { it.busy } }
-        rows.collectAsState(initial = runtime.data.state.value)
+        rows.collectAsState(initial = LibraryUiState())
     }
     val interaction by androidx.compose.runtime.key(runtime.interaction) { runtime.interaction.state.collectAsState() }
     val pagerState = runtime.pager
