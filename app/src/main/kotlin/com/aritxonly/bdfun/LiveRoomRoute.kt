@@ -16,7 +16,10 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun LiveRoomTheme(settings: SettingsBindings, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalSettingsBindings provides settings) {
+    CompositionLocalProvider(
+        LocalSettingsBindings provides settings,
+        com.aritxonly.bdfun.ui.LocalRichTextDependencies provides AppGraph.richTextDependencies,
+    ) {
         TeakUITheme(mode = settings.designThemeMode, cornerRadius = BdFunContainerRadius, dark = true, lightColors = hyperLightColors(), darkColors = hyperDarkColors(),
             materialColors = appMaterialColors(dark = true),
             blurEnabled = settings.blurEnabled, refractionEnabled = settings.refractionEnabled, fontScale = settings.fontScale,

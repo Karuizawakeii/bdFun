@@ -39,7 +39,7 @@ internal fun VideoMetadataAuthor(content: VideoMetadataContent, interaction: com
             content.detail?.ownerName ?: content.video.ownerName,
             content.detail?.ownerFace ?: content.video.ownerFace,
             videoAuthorSummary(content.upFollowers, content.upVideos, content.detail),
-            interaction.followed,
+            interaction.followed, content.upFollowers, content.upVideos,
         ),
         palette = VideoAuthorPalette(colors.onBackground, colors.onBackgroundVariant,
             colors.surfaceContainerHigh, appearance.accentColor),
@@ -50,11 +50,14 @@ internal fun VideoMetadataAuthor(content: VideoMetadataContent, interaction: com
 }
 
 internal fun videoAuthorSummary(followers: Long, videos: Long, detail: VideoDetail?): String = when {
-    followers > 0L || videos > 0L -> "粉丝 ${formatCount(followers)} · 视频 ${formatCount(videos)}"
+    followers > 0L || videos > 0L -> "粉丝 ${formatCount(followers)}    投稿 ${formatCount(videos)}"
     else -> detail?.ownerSign.orEmpty().ifBlank { detail?.tname.orEmpty().ifEmpty { "UP 主" } }
 }
 
-internal data class VideoAuthorIdentity(val name: String, val face: String, val summary: String, val followed: Boolean)
+internal data class VideoAuthorIdentity(
+    val name: String, val face: String, val summary: String, val followed: Boolean,
+    val followers: Long = 0, val videos: Long = 0,
+)
 internal data class VideoAuthorPalette(val text: Color, val secondary: Color, val surface: Color, val accent: Color)
 
 @Composable
@@ -91,20 +94,32 @@ internal fun VideoAuthorRow(
                         fontSize = 14.sp,
                         lineHeight = 18.sp,
                         style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
-                        fontWeight = FontWeight.Normal,
+                        fontWeight = FontWeight.Medium,
                         maxLines = if (compact) 1 else Int.MAX_VALUE,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Text(
-                    text = identity.summary,
-                    color = palette.secondary,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
-                    style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
-                    maxLines = 1,
-                    modifier = Modifier.offset(x = 1.dp),
-                )
+                Spacer(Modifier.size(2.dp))
+                if (identity.followers > 0L || identity.videos > 0L) {
+                    Row(Modifier.offset(x = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+                        com.aritxonly.bdfun.design.UserStatValue(
+                            formatCount(identity.followers), com.aritxonly.bdfun.design.UserStatKind.Fans,
+                            palette.secondary, 11.sp, fontWeight = FontWeight.Medium, lineHeight = 14.sp,
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        com.aritxonly.bdfun.design.UserStatValue(
+                            formatCount(identity.videos), com.aritxonly.bdfun.design.UserStatKind.Videos,
+                            palette.secondary, 11.sp, fontWeight = FontWeight.Medium, lineHeight = 14.sp,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = identity.summary, fontWeight = FontWeight.Medium, color = palette.secondary,
+                        fontSize = 11.sp, lineHeight = 14.sp,
+                        style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                        maxLines = 1, modifier = Modifier.offset(x = 1.dp),
+                    )
+                }
             }
         }
         Spacer(Modifier.width(10.dp))

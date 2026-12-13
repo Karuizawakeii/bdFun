@@ -68,7 +68,9 @@ internal fun androidx.compose.foundation.layout.BoxScope.MainFloatingNavigation(
                 onSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarItem) },
                 onDragSelect = { key -> tabItems.firstOrNull { it.key == key }?.let(onBarDrag) },
                 modifier = Modifier.wrapContentWidth().widthIn(max = maximumDockWidth).fillMaxWidth()
-                    .padding(horizontal = TeakFloatingTabBarDefaults.DockHorizontalPadding),
+                    .padding(horizontal = TeakFloatingTabBarDefaults.DockHorizontalPadding)
+                    .homePortraitHold(tabItems.size, if (hasSearch) TeakFloatingTabBarDefaults.CurrentHeight +
+                        TeakFloatingTabBarDefaults.DetachedSpacing else 0.dp, !visual.tabBarCovered),
                 selectedColor = visual.barSelectedColor,
                 action = if (hasSearch) {{ MainDockStack(settings, visual, onBottomSearch, onOpenVideo) }} else null,
             )
