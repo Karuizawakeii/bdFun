@@ -19,7 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
 /** 视频详情：独立 Activity；评论页留在本 Activity 内，避免播放器被销毁。 */
-class VideoActivity : OneTakeExitActivity() {
+open class VideoActivity : OneTakeExitActivity() {
     override val managesOrientationOnConfigurationChange = true
     internal val browsing by viewModels<com.aritxonly.bdfun.ui.VideoBrowsingViewModel>()
     private val pageState by lazy { AppGraph.videoPageState(lifecycleScope) }
@@ -326,7 +326,7 @@ class VideoActivity : OneTakeExitActivity() {
         val route = readRouteIntent(intent) as? com.aritxonly.bdfun.core.navigation.Route.Video
         val requestedBvid = route?.bvid?.takeIf { it.isNotBlank() } ?: intent?.getStringExtra("bvid")
         val requestedAid = route?.aid ?: intent?.getLongExtra("aid", 0L) ?: 0L
-        if (route?.snapshot == null && requestedBvid.isNullOrBlank() && requestedAid <= 0L) {
+        if (this !is PortraitFeedActivity && route?.snapshot == null && requestedBvid.isNullOrBlank() && requestedAid <= 0L) {
             finishForMissingRoute("视频标识")
             return
         }

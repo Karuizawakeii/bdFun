@@ -18,7 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -33,10 +35,12 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import coil.compose.rememberAsyncImagePainter
+import coil.request.ImageRequest
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -51,7 +55,14 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun SettingsAboutAppHeader(appName: String, onCheckUpdate: () -> Unit) {
     // 关于页使用透明 PNG 品牌图，不转成 JPG，也不裁成圆角。
-    val logo = painterResource(R.drawable.bdfun_about)
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val logoWidthPx = with(density) { 252.dp.roundToPx() }
+    val logoRequest = remember(context, logoWidthPx) {
+        ImageRequest.Builder(context).data(R.drawable.bdfun_about)
+            .size(logoWidthPx, (logoWidthPx * 997f / 1578f).toInt().coerceAtLeast(1)).build()
+    }
+    val logo = rememberAsyncImagePainter(logoRequest)
     // 和背景共用同一套调色板与时间源：描边颜色逐帧跟光晕一致。
     val animationsEnabled = LocalSettingsBindings.current.animationsEnabled
     val time = rememberAboutAnimationTime(animationsEnabled)
@@ -89,9 +100,20 @@ internal fun SettingsAboutAppHeader(appName: String, onCheckUpdate: () -> Unit) 
                     alpha = if (dark) 0.88f else 1f
                 }
                 // 一圈 1dp 的流光描边：颜色取关于页背景当前时刻的调色板，并绕 logo 慢慢转。
-                .drawWithContent {
-                    drawFlowingOutline(logo, time.floatValue, dark, outlinePaint)
-                    drawContent()
+                .drawWithCache {
+                    // 首次解码完成或尺寸改变时才录制轮廓，渐变旋转时复用同一张蒙版。
+                    val mask = obtainGraphicsLayer()
+                    val edge = 1.dp.toPx()
+                    val loaded = logo.state is coil.compose.AsyncImagePainter.State.Success
+                    if (loaded) mask.record {
+                        RingDirections.forEach { (ux, uy) ->
+                            translate(ux * edge, uy * edge) { with(logo) { draw(size) } }
+                        }
+                    }
+                    onDrawWithContent {
+                        if (loaded) drawFlowingOutline(mask, time.floatValue, dark, outlinePaint)
+                        drawContent()
+                    }
                 },
         )
         // 品牌图已自带 bdFun 字样，不再重复显示文字标题。
@@ -107,7 +129,7 @@ internal fun SettingsAboutAppHeader(appName: String, onCheckUpdate: () -> Unit) 
  * 先在一层离屏里把 8 份 1dp 偏移的 logo 轮廓画成并集，再用 `SrcIn` 把渐变
  * 只留在轮廓区域；原图随后盖回中间部分，剩下的就是外圈流光。
  */
-private fun DrawScope.drawFlowingOutline(logo: Painter, time: Float, dark: Boolean, layerPaint: Paint) {
+private fun DrawScope.drawFlowingOutline(mask: GraphicsLayer, time: Float, dark: Boolean, layerPaint: Paint) {
     val palette = animatedAboutColors(time, dark)
     if (palette.isEmpty()) return
     val colors = outlineColors(palette, dark)
@@ -121,9 +143,7 @@ private fun DrawScope.drawFlowingOutline(logo: Painter, time: Float, dark: Boole
             Rect(Offset(-pad, -pad), Size(size.width + pad * 2f, size.height + pad * 2f)),
             layerPaint,
         )
-        RingDirections.forEach { (ux, uy) ->
-            translate(ux * edge, uy * edge) { with(logo) { draw(size) } }
-        }
+        drawLayer(mask)
         canvas.save()
         // 70°/s 绕中心转，约 5 秒一圈，流光方向变化能看出来。
         canvas.translate(center.x, center.y)
