@@ -51,7 +51,8 @@ internal fun SearchUserRow(user: SearchUser, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(interactionSource = null, indication = null, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            // 网格自身左右各 12dp，这里只补 4dp，头像距屏幕边缘 16dp（与消息页会话列表一致）。
+            .padding(horizontal = 4.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 外圈 52dp、头像 48dp：圆形裁剪与描边都留出 2dp 余量，头像不会被切掉一圈。

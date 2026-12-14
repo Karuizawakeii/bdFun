@@ -29,7 +29,8 @@ internal fun RelationUserRow(user: RelationUser, busy: Boolean, showAction: Bool
     onOpen: () -> Unit, onFollow: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+    // 左右留白交给列表的 contentPadding（与消息页会话列表同为 16dp），行内不再叠加。
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.weight(1f).clickable(onClick = onOpen), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
