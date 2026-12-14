@@ -45,9 +45,12 @@ internal class SpaceScreenActions(
     val onFollow: () -> Unit, val onPageDrag: (Float) -> Float,
     val onLike: (com.aritxonly.bdfun.core.model.feed.FeedItem) -> Unit,
     val onLikeSearched: (com.aritxonly.bdfun.core.model.feed.FeedItem) -> Unit,
-    /** 动态卡片的省略号：复用首页动态那一套形变菜单。 */
+    /** 动态卡片的省略号 / 长按 / 举报：复用首页动态那一套形变菜单。 */
+    val feedMenu: SpaceFeedMenuActions,
+)
+
+internal class SpaceFeedMenuActions(
     val onMore: (com.aritxonly.bdfun.core.model.feed.FeedItem, com.aritxonly.teakui.navigation.TeakMorphMenuState) -> Unit,
-    /** 长按卡片：和首页动态一样从手指位置长出同一个菜单。 */
-    val onLongPressFeed: (com.aritxonly.bdfun.core.model.feed.FeedItem, androidx.compose.ui.geometry.Offset) -> Unit,
+    val onLongPress: (com.aritxonly.bdfun.core.model.feed.FeedItem, androidx.compose.ui.geometry.Offset) -> Unit,
     val onReport: (com.aritxonly.bdfun.core.model.feed.FeedItem, com.aritxonly.bdfun.core.domain.DynamicReportReason) -> Unit,
 )

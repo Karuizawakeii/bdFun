@@ -24,6 +24,6 @@ internal fun SpaceScreen(
     val actions = SpaceScreenActions(context, scrollActions::selectTab, contentActions::loadCollection,
         contentActions::loadArticles, contentActions::playAll, contentActions::videoOrder, contentActions::follow,
         scrollActions::applyPageDrag, contentActions::like, contentActions::likeSearched,
-        dynamicMenu::open, dynamicMenu::longPress, contentActions::report)
+        SpaceFeedMenuActions(dynamicMenu::open, dynamicMenu::longPress, contentActions::report))
     SpaceScreenBody(content, scroll.layout, actions)
 }

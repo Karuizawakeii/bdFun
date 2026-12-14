@@ -169,62 +169,24 @@ private fun FriendSheet(owner: Long, content: ShareContent, close: () -> Unit) {
         contentFadeHeight = 0.dp, allowDismiss = !sending,
         onDismissRequest = { show = false }, onDismissFinished = close,
         bottomBar = {
-            TeakSlotButton(
-                enabled = selected != null && !sending && show,
-                colors = if (selected == null) ButtonDefaults.buttonColors(
-                    disabledColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                ) else ButtonDefaults.buttonColors(
-                    color = MiuixTheme.colorScheme.primary,
-                    disabledColor = MiuixTheme.colorScheme.primary,
-                    contentColor = MiuixTheme.colorScheme.onPrimary,
-                    disabledContentColor = MiuixTheme.colorScheme.onPrimary,
-                ),
-                cornerRadius = 20.dp,
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
-                onClick = {
-                    val target = selected
-                    if (target != null && !sending) {
-                        sending = true
-                        scope.launch {
-                            try {
-                                if (send(target.mid, content.text, content.aid, content.epId)) {
-                                    context.showToast("已发送给${target.name}")
-                                    show = false
-                                } else context.showToast("发送失败，请稍后重试")
-                            } finally { if (show) sending = false }
-                        }
-                    }
-                },
-            ) { Text(if (!show && sending) "已发送" else if (sending) "发送中…" else "发送", color = if (selected == null)
-                MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.onPrimary) }
+            FriendSendBar(selected, sending, show) { target ->
+                sending = true
+                scope.launch {
+                    try {
+                        if (send(target.mid, content.text, content.aid, content.epId)) {
+                            context.showToast("已发送给${target.name}")
+                            show = false
+                        } else context.showToast("发送失败，请稍后重试")
+                    } finally { if (show) sending = false }
+                }
+            }
         },
     ) { padding ->
         LazyRow(Modifier.fillMaxWidth().padding(padding), contentPadding = PaddingValues(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
             items(friends, key = { it.mid }) { friend ->
-                val checked = selected?.mid == friend.mid
-                Column(Modifier.width(80.dp).toggleable(
-                    value = checked, interactionSource = null, indication = null,
-                    enabled = !sending, role = Role.Checkbox,
-                ) {
-                    selected = if (it) friend else null
-                }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box {
-                        MessageAvatar(friend.avatar, 56.dp)
-                        // 保留未选中状态，让组件能完整绘制勾选和取消动画。
-                        val scale = animateFloatAsState(if (checked) 1f else 0f, label = "好友勾选")
-                        TeakCheckbox(
-                            state = if (checked) ToggleableState.On else ToggleableState.Off,
-                            onClick = null, enabled = true, uncheckedBackground = Color.Transparent,
-                            modifier = Modifier.align(Alignment.BottomEnd).size(21.dp)
-                                .clearAndSetSemantics {}.graphicsLayer {
-                                    scaleX = scale.value
-                                    scaleY = scale.value
-                                },
-                        )
-                    }
-                    Text(friend.name.ifBlank { friend.mid.toString() }, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, start = 3.dp, end = 3.dp))
+                FriendCell(friend, selected?.mid == friend.mid, !sending) { checked ->
+                    selected = if (checked) friend else null
                 }
             }
             item {
@@ -232,17 +194,76 @@ private fun FriendSheet(owner: Long, content: ShareContent, close: () -> Unit) {
                 val error = inbox.error != null || relations.error != null
                 val more = inbox.inboxCursor != null || relations.nextPage != null
                 if (busy || error || more || friends.isEmpty()) {
-                    Text(when {
-                        busy -> "加载中…"
-                        error -> "重新加载"
-                        more -> "更多好友"
-                        else -> "暂无好友"
-                    }, Modifier.clickable(enabled = !busy && (more || error)) {
+                    FriendFooterCell(busy, error, more) {
                         if (inbox.error != null || inbox.inboxCursor != null) scope.launch { chats.loadFooter() }
                         if (relations.nextPage != null || relations.error != null) scope.launch { follows.fetch() }
-                    }.padding(20.dp))
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun FriendSendBar(selected: Friend?, sending: Boolean, show: Boolean, onSend: (Friend) -> Unit) {
+    TeakSlotButton(
+        enabled = selected != null && !sending && show,
+        colors = if (selected == null) ButtonDefaults.buttonColors(
+            disabledColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+        ) else ButtonDefaults.buttonColors(
+            color = MiuixTheme.colorScheme.primary,
+            disabledColor = MiuixTheme.colorScheme.primary,
+            contentColor = MiuixTheme.colorScheme.onPrimary,
+            disabledContentColor = MiuixTheme.colorScheme.onPrimary,
+        ),
+        cornerRadius = 20.dp,
+        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+        onClick = { selected?.takeIf { !sending }?.let(onSend) },
+    ) {
+        Text(
+            text = if (!show && sending) "已发送" else if (sending) "发送中…" else "发送",
+            color = if (selected == null) MiuixTheme.colorScheme.onSurfaceVariantSummary
+            else MiuixTheme.colorScheme.onPrimary,
+        )
+    }
+}
+
+@Composable
+private fun FriendCell(friend: Friend, checked: Boolean, enabled: Boolean, onToggle: (Boolean) -> Unit) {
+    Column(Modifier.width(80.dp).toggleable(
+        value = checked, interactionSource = null, indication = null,
+        enabled = enabled, role = Role.Checkbox,
+    ) {
+        onToggle(it)
+    }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            MessageAvatar(friend.avatar, 56.dp)
+            // 保留未选中状态，让组件能完整绘制勾选和取消动画。
+            val scale = animateFloatAsState(if (checked) 1f else 0f, label = "好友勾选")
+            TeakCheckbox(
+                state = if (checked) ToggleableState.On else ToggleableState.Off,
+                onClick = null, enabled = true, uncheckedBackground = Color.Transparent,
+                modifier = Modifier.align(Alignment.BottomEnd).size(21.dp)
+                    .clearAndSetSemantics {}.graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    },
+            )
+        }
+        Text(friend.name.ifBlank { friend.mid.toString() }, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp, start = 3.dp, end = 3.dp))
+    }
+}
+
+@Composable
+private fun FriendFooterCell(busy: Boolean, error: Boolean, more: Boolean, onClick: () -> Unit) {
+    Text(
+        text = when {
+            busy -> "加载中…"
+            error -> "重新加载"
+            more -> "更多好友"
+            else -> "暂无好友"
+        },
+        modifier = Modifier.clickable(enabled = !busy && (more || error), onClick = onClick).padding(20.dp),
+    )
 }
