@@ -56,10 +56,12 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentPreviewText(
     // 不能只交给 maxLines，否则行内尾随的点赞会被省略号一起裁掉。
     BoxWithConstraints(Modifier.weight(1f)) {
         val widthPx = with(density) { maxWidth.roundToPx() }
-        // 留白给点赞，再多留一个字宽：表情行内内容比文字宽度难精确量，宁可早一点截。
-        val reservePx = with(density) { trailingWidth.toDp().roundToPx() + 14.sp.toPx().toInt() }
-        val shownMessage = remember(preview.text, reply.uname, widthPx, reservePx) {
-            previewTruncatedMessage(preview.text, reply.uname, measurer, style, widthPx, reservePx, density)
+        val shownMessage = remember(preview.text, reply.uname, widthPx, trailingWidth, replyPrefix) {
+            previewTruncatedMessage(
+                message = preview.text, prefix = reply.uname, prefixColon = !replyPrefix,
+                measurer = measurer, style = style, widthPx = widthPx,
+                likeWidth = trailingWidth, likeHeight = CommentTypography.previewLineHeight, density = density,
+            )
         }
         PreviewRichText(reply, shownMessage, replyPrefix, liked, likeCount, trailingWidth, colors, actions)
     }
@@ -125,20 +127,30 @@ private fun PreviewRichText(
 }
 
 /**
- * 两行内能放下的正文：用和正文同一份字体度量二分出最多字数，末尾补「…」。
- * 点赞按钮仍由 [EmoteTextDecorations.trailingContent] 跟在省略号后面。
+ * 两行内能放下的正文：把点赞当成行内占位一起参与测量，二分出「正文…＋点赞」正好铺满两行的字数，
+ * 这样省略号落在第二行末尾，点赞紧跟在后面（和原来的行内尾随完全一致）。
  */
 private fun previewTruncatedMessage(
-    message: String, prefix: String, measurer: TextMeasurer, style: TextStyle,
-    widthPx: Int, reservePx: Int, density: androidx.compose.ui.unit.Density,
+    message: String, prefix: String, prefixColon: Boolean, measurer: TextMeasurer, style: TextStyle,
+    widthPx: Int, likeWidth: TextUnit, likeHeight: TextUnit, density: androidx.compose.ui.unit.Density,
 ): String {
     if (message.length < PreviewMeasureThreshold) return message
-    val available = (widthPx - reservePx).coerceAtLeast(1)
+    val colon = if (prefixColon) "：" else ""
     fun fits(count: Int): Boolean {
-        val text = AnnotatedString(prefix + "：" + message.take(count) + "…")
+        val base = prefix + colon + message.take(count) + "…"
+        // 末尾补一个占位符，宽度/高度和真实渲染时的点赞按钮一致。
+        val text = AnnotatedString(base + "\uFFFC")
+        val placeholders = listOf(
+            AnnotatedString.Range(
+                androidx.compose.ui.text.Placeholder(
+                    likeWidth, likeHeight, androidx.compose.ui.text.PlaceholderVerticalAlign.Center,
+                ),
+                text.length - 1, text.length,
+            ),
+        )
         val result = measurer.measure(
-            text = text, style = style, maxLines = 2,
-            constraints = Constraints(maxWidth = available), density = density,
+            text = text, style = style, maxLines = 2, placeholders = placeholders,
+            constraints = Constraints(maxWidth = widthPx), density = density,
         )
         return !result.hasVisualOverflow
     }
