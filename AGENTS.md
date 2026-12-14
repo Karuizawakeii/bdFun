@@ -1093,3 +1093,7 @@ bdFun 通用图标使用 `TeakIcons.*`，已有的 `AdaptiveTeakUIIcons.current`
 ### 2026-12-14 推荐页小卡绘制复用
 
 仅对 Hyper 风格、HyperOS 4 布局且高级模糊开启的推荐网格试用小卡离屏层。让正文和玻璃共用同一张卡片的合成结果，避免滚动平移时反复提交文字、圆角和封面。保留卡片锚点、点击与菜单，内容变化仍由 Compose 更新，不缓存 Bitmap。大卡自动播放和其他页面不接入。log.tag.BdFunGlassRaw=VERBOSE 后重启可单独回退到 b7409e6b 的自动分区，手工和原始路径同样禁用小卡离屏层。复测时检查图形内存、提交耗时、帧截止与 CPU 频率，不用锁频或降帧换取分数。
+
+### 2026-12-15 静态媒体卡片复用
+
+推荐小卡检查点为 a7e69d91。Hyper 风格、HyperOS 4 布局开启高级模糊时，视频小卡、横排视频结果、直播及番剧等静态媒体列表项在组件内使用 Modifier.reuseMediaCardLayer。调用页面不要再包第二层，转场、菜单、粒子锚点保留原位。单卡最多 524288 像素，超过预算回到 Auto。内嵌播放和下载中的进度行不走离屏复用。回归要覆盖图片更新、长按菜单、批量选择、动态播放切换和滚动，单独核对 GPU 内存。BdFunGlassRaw、BdFunGlassBands、BdFunGlassLegacy 对照时均关闭卡片复用。

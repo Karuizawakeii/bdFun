@@ -21,13 +21,12 @@ internal fun HomeScreenRoute(
     autoPlay: HomeLargeCardAutoPlay = HomeLargeCardAutoPlay(),
 ) {
     val context = LocalContext.current
-    val gridLayer = rememberHomeGridLayer()
-    val host = remember(context, topBarHeight, gridLayer) {
+    val host = remember(context, topBarHeight) {
         HomePresentationHost(
             topBarHeight = topBarHeight,
             gridCells = { min, max -> BoundedVideoGridCells(min, max) },
             card = { video, large, cardAutoPlay, onOpen, onLongClick, onMore, morphState, onMorphTrigger ->
-                HomeFeedCard(video, large, cardAutoPlay, onOpen, onLongClick, onMore, morphState, onMorphTrigger, gridLayer)
+                HomeFeedCard(video, large, cardAutoPlay, onOpen, onLongClick, onMore, morphState, onMorphTrigger)
             },
             loading = { color, size -> TeakLoading(color = color, size = size) },
             onMessage = { context.showToast(it) },
