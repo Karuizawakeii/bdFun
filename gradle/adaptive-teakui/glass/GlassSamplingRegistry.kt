@@ -16,7 +16,7 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.InspectorInfo
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalGraphicsContext
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -25,22 +25,14 @@ import kotlin.math.floor
 
 internal val LocalGlassRegistry = staticCompositionLocalOf<GlassSamplingRegistry?> { null }
 
-/** 按前置滤镜而非形状分组。折射、色调叠加、边缘和交互属于每个消费者。 */
-internal data class GlassPrefix(
-    val source: LayerBackdrop,
-    val context: GraphicsContext,
-    val x: Float,
-    val y: Float,
-    val brightness: Float,
-    val contrast: Float,
-    val saturation: Float,
-)
+/** 只有原始背景与绘图上下文决定能否共享。光学参数由控件各自处理。 */
+internal data class GlassSource(val source: LayerBackdrop, val context: GraphicsContext)
 
 internal class GlassSamplingRegistry {
-    private val buckets = mutableMapOf<GlassPrefix, MutableMap<GlassSampleStateHolder, GlassRegion>>()
+    private val buckets = mutableMapOf<GlassSource, MutableMap<GlassSampleStateHolder, GlassRegion>>()
 
     fun update(sample: GlassSampleStateHolder, bounds: GlassRegion?) {
-        val key = sample.prefix
+        val key = sample.key
         val bucket = buckets[key] ?: if (bounds == null) return else
             linkedMapOf<GlassSampleStateHolder, GlassRegion>().also { buckets[key] = it }
         if (bounds == null) {
@@ -52,7 +44,7 @@ internal class GlassSamplingRegistry {
             return
         }
         val members = bucket.keys.toList()
-        val plans = planGlassRegions(bucket.values.toList())
+        val plans = planGlassRegions(bucket.values.toList(), sample.groupingMargin)
         val next = arrayOfNulls<GlassGroup>(members.size)
         for ((region, indices) in plans) {
             val group = indices.firstNotNullOfOrNull { i -> members[i].group?.takeIf { it.region == region } }
@@ -65,7 +57,9 @@ internal class GlassSamplingRegistry {
 
 internal class GlassSampleStateHolder(
     private val registry: GlassSamplingRegistry,
-    val prefix: GlassPrefix,
+    val key: GlassSource,
+    val padding: Int,
+    val groupingMargin: Int,
 ) {
     var group by mutableStateOf<GlassGroup?>(null)
     val position: Modifier = SamplePosition(this)
@@ -77,7 +71,7 @@ internal class GlassSampleStateHolder(
     fun detach() = registry.update(this, null)
 
     private fun bounds(coordinates: LayoutCoordinates): GlassRegion? {
-        val source = prefix.source.backdropCoordinates ?: return null
+        val source = key.source.backdropCoordinates ?: return null
         if (!coordinates.isAttached || source.findRootCoordinates() !== coordinates.findRootCoordinates()) return null
         val p = source.localPositionOf(coordinates, Offset.Zero)
         val size = coordinates.size
@@ -89,7 +83,7 @@ internal class GlassSampleStateHolder(
             (bottom - Offset(0f, size.height.toFloat())).getDistanceSquared() > .25f) return null
         return GlassRegion(floor(p.x).toInt(), floor(p.y).toInt(),
             ceil(p.x + size.width).toInt(), ceil(p.y + size.height).toInt()).padded(
-            ceil(3 * prefix.x).toInt(), ceil(3 * prefix.y).toInt(), source.size.width, source.size.height,
+            padding, padding, source.size.width, source.size.height,
         )
     }
 }
@@ -120,28 +114,26 @@ private class PositionNode(var sample: GlassSampleStateHolder) : Modifier.Node()
 @Composable
 internal fun GlassSampleStateHolder.reader(): GlassReader? {
     val shared = group ?: return null
-    val fallback = rememberGraphicsLayer()
     DisposableEffect(shared) {
         shared.retain()
         onDispose { shared.release() }
     }
-    return remember(shared, fallback) { GlassReader(shared, fallback) }
+    return remember(shared, padding) { GlassReader(shared, padding) }
 }
 
 @Composable
 internal fun rememberGlassSample(
     source: Backdrop,
-    spec: TeakMaterialSpec,
-    maxRadius: Float,
+    progressiveRadius: Float = 0f,
 ): GlassSampleStateHolder? {
     val registry = LocalGlassRegistry.current ?: return null
-    if (source !is LayerBackdrop || maxRadius <= 0f) return null
-    val x = (spec.blurRadiusX ?: spec.blurRadius).coerceIn(0f, maxRadius)
-    val y = (spec.blurRadiusY ?: spec.blurRadius).coerceIn(0f, maxRadius)
-    if (x <= 0f || y <= 0f || !x.isFinite() || !y.isFinite()) return null
-    val prefix = GlassPrefix(source, LocalGraphicsContext.current, x, y, spec.blurBrightness,
-        spec.blurContrast, spec.blurSaturation)
-    return remember(registry, prefix) { GlassSampleStateHolder(registry, prefix) }
+    if (source !is LayerBackdrop || !progressiveRadius.isFinite() || progressiveRadius < 0f) return null
+    val key = GlassSource(source, LocalGraphicsContext.current)
+    val density = LocalDensity.current.density
+    // 折射材质自身的 padding 为零。渐进模糊需预留滤镜边缘以及降采样的对齐余量。
+    val padding = ceil(4f * progressiveRadius * density).toInt()
+    val margin = ceil(32f * density).toInt()
+    return remember(registry, key, padding, margin) { GlassSampleStateHolder(registry, key, padding, margin) }
 }
 
 @Composable

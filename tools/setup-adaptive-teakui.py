@@ -13,12 +13,25 @@ TARGET = ROOT / '.local' / f'AdaptiveTeakUI-{REVISION}'
 UPSTREAM = 'https://github.com/AritxOnly/AdaptiveTeakUI.git'
 
 
+def migrate_preblur_cache():
+    """仅迁移 4423c372 已打过补丁的缓存，不能覆盖开发者手工编辑。"""
+    root = 'components/src/main/kotlin/com/aritxonly/teakui/'
+    files = [root + 'material/GlassMaterialModifier.kt', root + 'theme/TeakContentTheme.kt']
+    command = ['git', '-C', TARGET]
+    ids = subprocess.check_output(command + ['hash-object', *files], text=True).splitlines()
+    if ids == ['f32de107a96e59d0a9c78bb8fe236b432fceaaf6', '2b782ff69982b10b2364bd75a34d78404c0be657']:
+        for path in files:
+            (TARGET / path).write_bytes(subprocess.check_output(command + ['show', f'{REVISION}:{path}']))
+
+
 def apply_component_patches():
     """同步固定组件库的交互、图标和玻璃采样补丁。"""
     command = ['git', '-C', TARGET, 'apply', '--ignore-space-change']
     for name in ('selected-chip-drag.patch', 'settings-glyph-shape.patch', 'shared-glass.patch'):
         patch = ROOT / 'gradle/adaptive-teakui' / name
         if subprocess.run(command + ['--reverse', '--check', patch], stderr=subprocess.DEVNULL).returncode:
+            if name == 'shared-glass.patch':
+                migrate_preblur_cache()
             subprocess.run(command + [patch], check=True)
 
     # 自动采样只接到固定版本的公共材质入口，应用页面不依赖补丁类。

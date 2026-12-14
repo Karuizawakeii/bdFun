@@ -18,6 +18,30 @@ class GlassRegionsTest {
         }
     }
 
+    @Test fun progressiveAndOpticalUseOnlyRequiredPixels() {
+        val input = listOf(
+            GlassRegion(0, 0, 1216, 397).padded(101, 101, 1216, 2640),
+            GlassRegion(290, 160, 921, 286).padded(0, 0, 1216, 2640),
+            GlassRegion(150, 2400, 887, 2564).padded(0, 0, 1216, 2640),
+            GlassRegion(920, 2400, 1084, 2564).padded(0, 0, 1216, 2640),
+            GlassRegion(1046, 2120, 1172, 2246).padded(0, 0, 1216, 2640),
+        ).requireNoNulls()
+        val groups = planGlassRegions(input, 101).sortedBy { it.region.top }
+        assertEquals(2, groups.size)
+        assertEquals(GlassRegion(0, 0, 1216, 512), groups.first().region)
+        assertEquals(setOf(2, 3, 4), groups.last().indices.toSet())
+        assertEquals(GlassRegion(128, 2112, 1184, 2592), groups.last().region)
+    }
+
+    @Test fun movingOrTransformedConsumerCannotReadPastSharedPixels() {
+        val r = GlassRegion(0, 0, 1216, 512)
+        assertTrue(r.covers(0f, 0f, 1216, 397, 101, 1216, 2640))
+        assertFalse(r.covers(0f, 14.5f, 1216, 397, 101, 1216, 2640))
+        assertFalse(r.covers(Float.NaN, 0f, 120, 90, 0, 1216, 2640))
+        assertFalse(r.covers(0f, 120f, 1216, 397, 0, 1216, 2640))
+        assertFalse(r.covers(-.1f, 0f, 120, 90, 0, 1216, 2640))
+    }
+
     @Test fun clipsHaloAndRejectsUnplacedOrPartlyOutside() {
         assertEquals(GlassRegion(0, 0, 101, 103), GlassRegion(2, 3, 88, 90).padded(16, 16, 101, 103))
         assertNull(GlassRegion(0, 0, 0, 30).padded(10, 10, 80, 80))

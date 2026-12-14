@@ -2,86 +2,80 @@ package com.aritxonly.teakui.material
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.GraphicsLayerScope
-import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import top.yukonga.miuix.kmp.blur.Backdrop
 
-/** 一组相邻玻璃共用一个带前置滤镜的 RenderNode。只持有当前源图层的引用，不留位图。 */
+/** 只录制正文图层引用。HWUI 更新其内容时，所有消费者仍读到同一帧。 */
 internal class GlassGroup(
-    val prefix: GlassPrefix,
+    val key: GlassSource,
     val region: GlassRegion,
 ) {
     private var users = 0
     private var layer: GraphicsLayer? = null
-    private var filter: RenderEffect? = null
-    val scale = if (minOf(prefix.x, prefix.y) >= 8f) 2f else 1f
 
     fun retain() { users++ }
 
     fun release() {
         if (--users != 0) return
-        layer?.let { prefix.context.releaseGraphicsLayer(it) }
+        layer?.let { key.context.releaseGraphicsLayer(it) }
         layer = null
-        filter = null
     }
 
-    fun bind(effect: RenderEffect?) {
-        if (filter == null) filter = effect
-    }
-
-    private fun DrawScope.record(buffer: GraphicsLayer, region: GlassRegion): GraphicsLayer {
-        val width = kotlin.math.ceil(region.width / scale).toInt()
-        val height = kotlin.math.ceil(region.height / scale).toInt()
+    fun texture(scope: DrawScope): GraphicsLayer? {
+        if (users == 0) return null
+        layer?.let { return it }
+        val buffer = key.context.createGraphicsLayer()
+        // Auto 会在每个消费者内重放整个正文，必须让区域自身成为离屏层。
+        buffer.compositingStrategy = CompositingStrategy.Offscreen
         buffer.clip = true
-        buffer.renderEffect = filter
-        buffer.record(this, layoutDirection, IntSize(width, height)) {
-            scale(1f / scale, Offset.Zero) {
-                translate(-region.left.toFloat(), -region.top.toFloat()) {
-                    drawLayer(prefix.source.graphicsLayer)
-                }
+        buffer.record(scope, scope.layoutDirection, IntSize(region.width, region.height)) {
+            translate(-region.left.toFloat(), -region.top.toFloat()) {
+                drawLayer(key.source.graphicsLayer)
             }
         }
+        layer = buffer
         return buffer
-    }
-
-    fun draw(scope: DrawScope, p: Offset, fallback: GraphicsLayer) = with(scope) {
-        if (users == 0) return@with
-        // 转场的位移可能先于下一次布局通知。越界的这一帧局部补绘，不能挪动其他控件的共享层。
-        val fits = p.x >= region.left && p.y >= region.top &&
-            p.x + size.width <= region.right && p.y + size.height <= region.bottom
-        val rect = if (fits) region else GlassRegion(
-            kotlin.math.floor(p.x).toInt(), kotlin.math.floor(p.y).toInt(),
-            kotlin.math.ceil(p.x + size.width).toInt(), kotlin.math.ceil(p.y + size.height).toInt(),
-        )
-        val texture = if (fits) {
-            layer ?: record(prefix.context.createGraphicsLayer(), rect).also { layer = it }
-        } else record(fallback, rect)
-        translate(rect.left - p.x, rect.top - p.y) {
-            scale(scale, Offset.Zero) { drawLayer(texture) }
-        }
     }
 }
 
 internal class GlassReader(
-    val group: GlassGroup,
-    private val fallback: GraphicsLayer,
-) : Backdrop by group.prefix.source {
+    private val group: GlassGroup,
+    private val padding: Int,
+) : Backdrop by group.key.source {
     override fun DrawScope.drawBackdrop(
         density: Density,
         coordinates: LayoutCoordinates?,
         layerBlock: (GraphicsLayerScope.() -> Unit)?,
         downscaleFactor: Float,
     ) {
-        val source = group.prefix.source.backdropCoordinates ?: return
+        val source = group.key.source.backdropCoordinates ?: return
         if (coordinates == null || !coordinates.isAttached) return
-        val p = source.localPositionOf(coordinates, Offset.Zero)
-        if (p.x.isFinite() && p.y.isFinite()) group.draw(this, p, fallback)
+        val p = if (layerBlock == null && source.findRootCoordinates() === coordinates.findRootCoordinates()) {
+            source.localPositionOf(coordinates, Offset.Zero)
+        } else Offset(-1f, -1f)
+        val region = group.region
+        // 渐进模糊会按不同倍率多次读取，覆盖范围始终用原控件尺寸判断。
+        val fits = region.covers(p.x, p.y, coordinates.size.width, coordinates.size.height,
+            padding, source.size.width, source.size.height)
+        val texture = if (fits) group.texture(this) else null
+        if (texture == null) {
+            // 位移可以早于布局通知，越界的一帧直接交还原链。
+            with(group.key.source) {
+                this@drawBackdrop.drawBackdrop(density, coordinates, layerBlock, downscaleFactor)
+            }
+            return
+        }
+        scale(1f / downscaleFactor.coerceAtLeast(1f), Offset.Zero) {
+            translate(region.left - p.x, region.top - p.y) { drawLayer(texture) }
+        }
     }
 }
