@@ -51,7 +51,7 @@ internal fun RelationFeedList(runtime: RelationScreenRuntime) {
                 modifier = Modifier.padding(start = 12.dp, bottom = 12.dp))
         }
         itemsIndexed(state.items, key = { _, user -> user.mid }) { _, user ->
-            if (user.attribute == null && user.mid != currentMid) {
+            if (!fans && user.attribute == null && user.mid != currentMid) {
                 LaunchedEffect(controller, user.mid, state.loading) {
                     if (!state.loading) controller.resolveMissingRelation(user.mid)
                 }

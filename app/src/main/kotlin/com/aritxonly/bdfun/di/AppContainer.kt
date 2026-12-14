@@ -103,7 +103,7 @@ internal class AppContainer(
                 com.aritxonly.bdfun.core.domain.buffering.BufferSession(bufferHistory),
                 { (sessionController.identity.mid?.takeIf { it > 0 }?.toString().orEmpty()) to settings.adaptiveBuffering },
                 settings.loudnessEq,
-                if (BuildConfig.DEBUG) { message -> LogCollector.record("PLAYBACK_TRACE", message) } else null), mediaControls)
+                if (BuildConfig.DEBUG) { message -> LogCollector.record("PLAYBACK_TRACE", message) } else null), mediaControls, decoderMode)
     val recommendationOptimizer = createRecommendationOptimizer(context, presentationScope) {
         val identity = sessionController.identity
         (identity.mid?.takeIf { it > 0 }?.toString().orEmpty()) to identity.revision
@@ -253,6 +253,15 @@ internal class AppContainer(
         com.aritxonly.bdfun.feature.feed.application.FeedDetailStateHolder(dynamicDetailRepository, initial)
     private val privateChatDrafts = mutableMapOf<Triple<Long?, Long, Int>, String>()
     private val privateChatRepository = com.aritxonly.bdfun.infra.bili.BiliPrivateChatRepository(api)
+    fun friendShareSender(): suspend (Long, String, Long, Long) -> Boolean {
+        val owner = sessionController.identity
+        return send@ { mid, text, aid, epId ->
+            if (closed || owner.mid == null || sessionController.identity != owner) return@send false
+            val result = privateChatRepository.shareToFriend(mid, text, aid, epId)
+            result is com.aritxonly.bdfun.core.common.Outcome.Success && result.value
+        }
+    }
+
     fun privateChatStateHolder(session: MessageSession): com.aritxonly.bdfun.feature.message.application.PrivateChatStateHolder {
         val identity = sessionController.identity
         val key = Triple(identity.mid, session.talkerId, session.sessionType)

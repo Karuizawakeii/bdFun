@@ -36,23 +36,18 @@ internal fun RelationUserRow(user: RelationUser, busy: Boolean, showAction: Bool
             AsyncImage(model = rememberImageRequest(user.face), contentDescription = "${user.name}的头像",
                 contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(CircleShape).background(colors.surface))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(user.name, color = colors.onSurfaceContainer, fontSize = 16.sp, fontWeight = FontWeight.Medium,
+                Text(user.name, color = colors.onSurfaceContainer, fontSize = 14.sp, fontWeight = FontWeight.Medium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(user.sign.ifBlank { "这个人很神秘，什么都没有写" }, color = colors.onBackgroundVariant,
                     fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (showAction) Box(
-            Modifier.widthIn(min = 76.dp).height(38.dp)
-                .clip(ContinuousCornerShape(50.dp))
-                .background(if (user.followed || user.attribute == null) colors.surfaceContainerHigh else colors.primary)
-                .clickable(enabled = !busy, onClick = onFollow)
-                .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(when { busy -> "处理中"; user.attribute == null -> "查询关注"; user.attribute == 6 -> "已互关";
-                user.followed -> "已关注"; else -> "+ 关注" }, fontSize = 12.sp,
-                color = if (user.followed || user.attribute == null) colors.onSecondaryVariant else colors.onPrimary)
-        }
+        if (showAction) com.aritxonly.bdfun.design.FollowChip(
+            followed = user.followed || user.attribute == null,
+            surface = colors.surfaceContainerHigh, accent = colors.primary, secondary = colors.onBackgroundVariant,
+            enabled = !busy, onClick = onFollow,
+            label = when { busy -> "处理中"; user.attribute == null -> "查询关注"; user.attribute == 6 -> "已互关";
+                user.followed -> "已关注"; else -> "关注" },
+        )
     }
 }

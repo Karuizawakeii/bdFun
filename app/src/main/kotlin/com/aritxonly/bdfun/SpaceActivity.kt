@@ -59,7 +59,9 @@ class SpaceActivity : BdFunActivity() {
         setContent {
             val settings = AppGraph.settings
             val chrome = remember { SpaceChromeState() }
+            val dynamicMenu = remember { SpaceDynamicMenuState() }
             val runtime = rememberSpaceScreenRuntime(mid, AppGraph.session.value, page.currentState(), AppGraph.libraryDependencies, route.submissions)
+            val dynamicMenuActions = remember(runtime) { SpaceContentActions(runtime, this@SpaceActivity) }
             // 和设置页搜索同一套：底层内容上移 + 模糊 + 渐隐，搜索面板弹簧淡入。
             val animations = settings.animationsEnabled
             val searchProgress by androidx.compose.animation.core.animateFloatAsState(
@@ -105,7 +107,11 @@ class SpaceActivity : BdFunActivity() {
                         SpaceSearchOverlay(runtime, chrome)
                         SpaceToolsDialogs(runtime, chrome, onBlocked = { finish() })
                     },
-                    menuOverlay = { SpaceToolsMenu(runtime, chrome) },
+                    menuOverlay = {
+                        SpaceToolsMenu(runtime, chrome)
+                        // 动态卡片的省略号菜单：和首页动态同一套，必须挂在采集层之外。
+                        SpaceDynamicMenuHost(dynamicMenu, dynamicMenuActions::report)
+                    },
                 ),
             ) {
                 androidx.compose.foundation.layout.Box(
@@ -115,7 +121,8 @@ class SpaceActivity : BdFunActivity() {
                 ) {
                     SpaceScreen(runtime = runtime,
                         onTitleChange = {}, chrome = chrome,
-                        onBarBlurFractionChange = {}, onBannerDarkChange = { chrome.bannerIsDark = it })
+                        onBarBlurFractionChange = {}, onBannerDarkChange = { chrome.bannerIsDark = it },
+                        dynamicMenu = dynamicMenu)
                 }
             }
             }
