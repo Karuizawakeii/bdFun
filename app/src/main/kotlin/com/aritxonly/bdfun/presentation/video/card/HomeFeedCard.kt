@@ -25,6 +25,7 @@ internal fun HomeFeedCard(
     onMoreClick: (Rect) -> Unit,
     moreMorphState: com.aritxonly.teakui.navigation.TeakMorphMenuState? = null,
     onMoreMorphTrigger: (() -> Unit)? = null,
+    gridLayer: Modifier,
 ) {
     val density = LocalDensity.current
     val context = LocalContext.current
@@ -72,7 +73,7 @@ internal fun HomeFeedCard(
             ),
             undo = VideoCardUndo(blurred = blurred, undoOnly = blurred, onUndo = undoThis, undoMessage = undoMessage))
     } else {
-        VideoGridCard(video = video, modifier = oneTake.modifier,
+        VideoGridCard(video = video, modifier = oneTake.modifier.then(gridLayer),
             onClick = if (blurred) ({}) else openCard,
             onLongPressRect = if (blurred || isEpisode) null else onLongClick,
             onMoreClick = if (blurred || isEpisode) null else onMoreClick,
