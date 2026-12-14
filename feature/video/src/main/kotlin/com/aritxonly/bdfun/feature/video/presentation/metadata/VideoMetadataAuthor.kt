@@ -123,25 +123,9 @@ internal fun VideoAuthorRow(
             }
         }
         Spacer(Modifier.width(10.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            modifier = Modifier
-                .clip(Capsule())
-                .background(if (identity.followed) palette.surface else palette.accent)
-                .clickable(interactionSource = null, indication = null) {
-                    tapFeedback()
-                    onFollow()
-                }
-                .padding(horizontal = 14.dp, vertical = 5.dp),
-        ) {
-            if (!identity.followed) AppGlyph(teakIcons.Add, Color.White, size = 12.dp)
-            Text(
-                text = if (identity.followed) "已关注" else "关注",
-                color = if (identity.followed) palette.secondary else Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Normal,
-            )
-        }
+        com.aritxonly.bdfun.design.FollowChip(
+            followed = identity.followed, surface = palette.surface, accent = palette.accent,
+            secondary = palette.secondary, onClick = { tapFeedback(); onFollow() },
+        )
     }
 }
