@@ -1086,6 +1086,6 @@ bdFun 通用图标使用 `TeakIcons.*`，已有的 `AdaptiveTeakUIIcons.current`
 - 捐赠页的支付方式与直播分类复用 TeakSlidingChipRow 的 elasticTravel 模式，由组件在各胶囊内裁剪指示器。捐赠页单独按翻页进度插值微信绿和支付宝蓝。
 - 组件库固定版本通过 tools/setup-adaptive-teakui.py 应用 selected-chip-drag.patch。仅从当前选中胶囊起手能拖动指示器，其余位置留给整行滚动。升级依赖时复核上游是否已包含此改动。
 
-### 2026-12-14 首页玻璃分区采样
+### 2026-12-14 同屏玻璃与共享预模糊
 
-Hyper 风格的 HyperOS 4 竖屏推荐页开启高级材质和折射时，顶栏和底栏各自复用一块原始正文。两块都只引用主底片，必须放在正文录制树之外，不能录入玻璃自身。回顶和浮层仍用原底片，搜索、切页和宽屏保留原路径。修改后核对滚动时的实时更新、上下边缘、底栏抬高与搜索转场，并在同一签名包内比较 Perfetto。
+通过 tools/setup-adaptive-teakui.py 把 gradle/adaptive-teakui/glass 和 shared-glass.patch 应用到固定组件库。在每个 TeakContentTheme 内按 LayerBackdrop、图形上下文和实际调色/模糊配方分组，基于可见控件的源坐标自动规划区域，页面无需提供位置或控件种类。折射、轮廓、高光、后模糊和交互仍逐个绘制。独立背景、渐进模糊、异构材质和无法安全共享的单层走原路径。禁止把玻璃自身录回正文。回归时跑 :adaptive-teakui:components:testDebugUnitTest，检查回顶、搜索、转场和同一签名包 Perfetto。log.tag.BdFunGlassBands=VERBOSE 切回上一版首页分区，BdFunGlassLegacy=VERBOSE 切回原始逐控件路径，恢复原值并重启后自动采样。

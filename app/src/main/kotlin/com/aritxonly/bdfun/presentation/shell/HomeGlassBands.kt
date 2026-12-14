@@ -38,9 +38,11 @@ internal data class HomeGlassBands(val top: LayerBackdrop, val bottom: LayerBack
 @Composable
 internal fun BoxScope.HomeGlassSources(settings: SettingsBindings, shell: MainShellState): HomeGlassBands? {
     // 同一签名包对照时，通过 log.tag.BdFunGlassLegacy=VERBOSE 在重启后回到整页采样。
-    val legacy = remember { Log.isLoggable("BdFunGlassLegacy", Log.VERBOSE) }
+    val compareBands = remember {
+        Log.isLoggable("BdFunGlassBands", Log.VERBOSE) && !Log.isLoggable("BdFunGlassLegacy", Log.VERBOSE)
+    }
     val pager = shell.navigation.pager
-    if (legacy || LocalTeakThemeMode.current != ThemeMode.Hyper ||
+    if (!compareBands || LocalTeakThemeMode.current != ThemeMode.Hyper ||
         TeakStyle.fromStoredValue(settings.interfaceStyle) != TeakStyle.HyperOs4 ||
         !settings.blurEnabled || !settings.refractionEnabled || shell.backdrops.wideNavigation ||
         pager.settledPage != 0 || pager.isScrollInProgress || shell.ui.homeSection != 0 ||

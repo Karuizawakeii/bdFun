@@ -1,0 +1,60 @@
+--- a/components/src/main/kotlin/com/aritxonly/teakui/theme/TeakContentTheme.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/theme/TeakContentTheme.kt
+@@ -130,7 +130,11 @@
+                 remember(base) { OriginTextStyles.applyTo(base) }
+             } else base
+             MaterialTheme(colorScheme = materialColors, typography = typography) {
+-                CompositionLocalProvider(LocalTeakMaterialSpec provides materialSpec) {
++                CompositionLocalProvider(
++                    LocalTeakMaterialSpec provides materialSpec,
++                    com.aritxonly.teakui.material.LocalGlassRegistry provides
++                        com.aritxonly.teakui.material.rememberGlassRegistry(),
++                ) {
+                     com.aritxonly.teakui.modal.TeakModalHost { content() }
+                 }
+             }
+--- a/components/src/main/kotlin/com/aritxonly/teakui/material/GlassMaterialModifier.kt
++++ b/components/src/main/kotlin/com/aritxonly/teakui/material/GlassMaterialModifier.kt
+@@ -89,9 +89,12 @@
+     val canDrawOpticalStack = canDrawBackdrop &&
+         recipe.refraction.enabled &&
+         isRuntimeShaderSupported()
++    val sample = if (canDrawOpticalStack) {
++        rememberGlassSample(requireNotNull(backdrop), resolvedMaterial, recipe.blur.maxRadius)
++    } else null
+     val material = when {
+-        canDrawOpticalStack -> Modifier.glassOpticalBackdrop(
+-            backdrop = requireNotNull(backdrop),
++        canDrawOpticalStack -> (sample?.position ?: Modifier).glassOpticalBackdrop(
++            backdrop = sample?.reader() ?: requireNotNull(backdrop),
+             shape = shape,
+             material = resolvedMaterial,
+             tintComposite = tintComposite,
+@@ -246,6 +249,8 @@
+         // 折射直接钳在内容区内，牺牲一点边缘折射换取轮廓稳定。
+         padding = 0f
+
++        val group = (backdrop as? GlassReader)?.group
++        val sampleScale = group?.scale ?: 1f
+         colorControls(
+             brightness = material.blurBrightness,
+             contrast = material.blurContrast,
+@@ -254,11 +259,16 @@
+         if (blurRadiusX > 0f || blurRadiusY > 0f) {
+             effect(
+                 BlurEffect(
+-                    radiusX = blurRadiusX,
+-                    radiusY = blurRadiusY,
++                    radiusX = blurRadiusX / sampleScale,
++                    radiusY = blurRadiusY / sampleScale,
+                     edgeTreatment = TileMode.Clamp,
+                 ),
+             )
++        }
++        // 只提升共同的调色和模糊，折射仍使用当前控件的坐标、轮廓和交互参数。
++        if (group != null) {
++            group.bind(renderEffect)
++            renderEffect = null
+         }
+         runtimeShaderEffect(
+             key = if (segmentMask == null) GlassRefractionShaderKey else "teak_hyper_segment_lens_v1",

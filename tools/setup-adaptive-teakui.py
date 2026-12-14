@@ -2,6 +2,7 @@
 """准备构建所需的固定 AdaptiveTeakUI 提交。"""
 import argparse
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 
@@ -12,13 +13,21 @@ TARGET = ROOT / '.local' / f'AdaptiveTeakUI-{REVISION}'
 UPSTREAM = 'https://github.com/AritxOnly/AdaptiveTeakUI.git'
 
 
-def apply_chip_drag_patch():
-    """Keep unselected chip drags available for scrolling the strip."""
+def apply_component_patches():
+    """同步固定组件库的交互、图标和玻璃采样补丁。"""
     command = ['git', '-C', TARGET, 'apply', '--ignore-space-change']
-    for name in ('selected-chip-drag.patch', 'settings-glyph-shape.patch'):
+    for name in ('selected-chip-drag.patch', 'settings-glyph-shape.patch', 'shared-glass.patch'):
         patch = ROOT / 'gradle/adaptive-teakui' / name
         if subprocess.run(command + ['--reverse', '--check', patch], stderr=subprocess.DEVNULL).returncode:
             subprocess.run(command + [patch], check=True)
+
+    # 自动采样只接到固定版本的公共材质入口，应用页面不依赖补丁类。
+    for source in sorted((ROOT / 'gradle/adaptive-teakui/glass').glob('*.kt')):
+        source_set = 'test' if source.name.endswith('Test.kt') else 'main'
+        target = TARGET / 'components/src' / source_set / 'kotlin/com/aritxonly/teakui/material' / source.name
+        if not target.is_file() or source.read_bytes() != target.read_bytes():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
 
 
 def sync_sdk_location():
@@ -39,7 +48,7 @@ def main():
         head = subprocess.check_output(['git', '-C', TARGET, 'rev-parse', 'HEAD'], text=True).strip()
         if head != REVISION:
             raise SystemExit(f'已有目录 {TARGET} 的 HEAD 不匹配 {REVISION}')
-        apply_chip_drag_patch()
+        apply_component_patches()
         sync_sdk_location()
         return
     TARGET.parent.mkdir(parents=True, exist_ok=True)
@@ -50,7 +59,7 @@ def main():
         subprocess.run(['git', '-C', checkout, 'fetch', '--quiet', '--depth=1', remote, REVISION], check=True)
         subprocess.run(['git', '-C', checkout, 'checkout', '--quiet', '--detach', REVISION], check=True)
         checkout.rename(TARGET)
-    apply_chip_drag_patch()
+    apply_component_patches()
     sync_sdk_location()
     print(f'AdaptiveTeakUI {REVISION}: {TARGET}')
 
