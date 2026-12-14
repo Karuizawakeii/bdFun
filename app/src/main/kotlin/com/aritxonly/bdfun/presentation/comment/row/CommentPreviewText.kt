@@ -47,6 +47,8 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentPreviewText(
         ),
         style = EmoteTextStyle(
             color = colors.onBackground,
+            // 折叠回复最多两行，超出用省略号：之前长回复会把主评论下方撑得很高。
+            maxLines = 2,
             // 折叠回复的用户名：大会员保持主题色，普通用户和主评论区用户名同一个灰色。
             prefixColor = if (reply.isVip) colors.primary else colors.onBackgroundVariant,
             fontSize = CommentTypography.previewBodySize,
