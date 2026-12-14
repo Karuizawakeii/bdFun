@@ -57,6 +57,9 @@ internal fun rememberSearchResultsPresentation(tab: Int, onTabChange: (Int) -> U
     // 也就不会再出现「切回视频整条分段被收起」。
     val scrollStates = remember { List(4) { com.aritxonly.teakui.chrome.TeakPageScrollState() } }
     states.forEachIndexed { index, state -> TrackTeakPageScroll(state, scrollStates[index]) }
+    // 顶栏的渐进模糊 / 大标题折叠仍然读页面级滚动状态：只喂当前页那一条。
+    // 不能只保留上面按 Tab 的状态，否则页面级材质进度永远是 0，模糊就消失了。
+    TrackTeakPageScroll(states[pagerState.currentPage.coerceIn(0, states.lastIndex)])
     // 给结果内容单独录一层：Tab 栏是它的兄弟节点，不在录制范围内，
     // 因此 Tab 的玻璃可以安全采样，不会形成自引用。
     val colors = MiuixTheme.colorScheme
