@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.aritxonly.bdfun.BrandPink
 import com.aritxonly.bdfun.core.model.live.LiveRoomInfo
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.kyant.shapes.Capsule
 
 @Composable
@@ -37,7 +38,7 @@ internal fun LivePlayerSurface(
     modifier: Modifier = Modifier,
 ) {
     androidx.compose.ui.viewinterop.AndroidView(
-        modifier = modifier.background(Color.Black),
+        modifier = modifier.background(BdFunPalette.DarkPage),
         factory = { ctx -> player.createView(ctx) },
         update = { view -> player.bindView(view) },
         onRelease = { view -> player.releaseView(view) },
@@ -55,7 +56,7 @@ internal fun LiveVideoPlaceholder(
     statusText: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.background(Color.Black)) {
+    Box(modifier.background(BdFunPalette.DarkPage)) {
         BackdropGlow(room, Modifier.fillMaxSize())
         // 画面上不再显示「直播中」角标，只在左下角保留分区文字
         if (room.areaText.isNotBlank()) {

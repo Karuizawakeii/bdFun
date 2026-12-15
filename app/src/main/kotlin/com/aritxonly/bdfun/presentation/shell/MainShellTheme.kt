@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
+import com.aritxonly.bdfun.core.domain.resolveDarkTheme
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.ui.findHostActivity
 import com.aritxonly.bdfun.ui.syncSystemBarIcons
@@ -17,11 +18,7 @@ internal data class MainShellTheme(
 @Composable
 internal fun rememberMainShellTheme(settings: SettingsBindings): MainShellTheme {
     val systemDark = isSystemInDarkTheme()
-    val dark = when (settings.darkMode) {
-        1 -> false
-        2 -> true
-        else -> systemDark
-    }
+    val dark = resolveDarkTheme(settings.darkMode, systemDark, playbackPage = false)
     val light = remember(settings.colorStyle) { hyperLightColors() }
     val darkColors = remember(settings.colorStyle) { hyperDarkColors() }
     val materialColors = appMaterialColors(dark)

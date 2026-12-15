@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.teakui.chrome.teakPageCapture
 import com.aritxonly.teakui.TeakOverlayTopBarMaterial
 import androidx.compose.runtime.Composable
@@ -33,7 +34,7 @@ internal fun LiveRoomRender.PortraitLiveLayout() {
     Box(Modifier.fillMaxSize()) {
         // 背景：直播间封面放大模糊，避免播放器下方纯黑一块
         // 只录封面，系统视频输出与弹幕始终独立合成。
-        BackdropGlow(room, Modifier.fillMaxSize().teakPageCapture().background(Color.Black))
+        BackdropGlow(room, Modifier.fillMaxSize().teakPageCapture().background(BdFunPalette.DarkPage))
 
         Column(Modifier.fillMaxSize()) {
             // ---- 顶栏单独占一条（避开状态栏/前摄），播放器从它下面开始 ----
@@ -93,7 +94,7 @@ internal fun LiveRoomRender.PortraitLivePlayer() {
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .background(Color.Black),
+                    .background(BdFunPalette.DarkPage),
             ) {
                 if (player != null) {
                     LivePlayerSurface(player, Modifier.fillMaxSize())

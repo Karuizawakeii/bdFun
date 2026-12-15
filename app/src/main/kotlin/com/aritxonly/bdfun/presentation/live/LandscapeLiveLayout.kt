@@ -10,7 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import com.aritxonly.bdfun.design.BdFunPalette
 
 @Composable
 internal fun LiveRoomRender.LandscapeLiveLayout(
@@ -20,7 +20,7 @@ internal fun LiveRoomRender.LandscapeLiveLayout(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(BdFunPalette.DarkPage),
     ) {
         if (player != null) {
             LivePlayerSurface(player, Modifier.fillMaxSize())

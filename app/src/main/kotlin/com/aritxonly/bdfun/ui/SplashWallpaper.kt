@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import coil.compose.AsyncImage
+import com.aritxonly.bdfun.design.BdFunPalette
 import kotlinx.coroutines.delay
 
 /**
@@ -45,12 +46,12 @@ fun SplashWallpaper(uri: String, dark: Boolean = androidx.compose.foundation.isS
     if (alpha <= 0.01f && !visible) return
     // 开屏在 TeakTheme 之外组合，不能读 MiuixTheme（拿不到宿主深浅色），
     // 因此由 MainActivity 显式传入当前主题，避免深色模式仍闪白底。
-    val background = if (dark) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color(0xFFF3F3F3)
+    val background = BdFunPalette.pageBackground(dark)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { this.alpha = alpha }
-            // 图片是透明 PNG：浅色模式跟页面白底，深色模式跟黑底。
+            // 图片是透明 PNG：浅色模式跟页面白底，深色模式跟深灰页面底。
             .background(background),
         contentAlignment = Alignment.Center,
     ) {

@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.bdfun.design.PlayGlyph
 import com.aritxonly.bdfun.design.PauseGlyph
 import top.yukonga.miuix.kmp.basic.Icon
@@ -76,7 +77,7 @@ private class FullscreenAudioActions(
 @Composable
 private fun FullscreenAudioBackground(cover: String, image: @Composable (String, Modifier) -> Unit) {
     // 不透明底：进听视频后下方 PlayerView 的视频帧不会透出来
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF08090D)))
+    Box(modifier = Modifier.fillMaxSize().background(BdFunPalette.DarkPage))
     image(
         cover,
         Modifier

@@ -81,7 +81,9 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
 
     /** 单段弹幕：播放到新的一段时按需补齐（带 LRU 缓存）。 */
     suspend fun danmakuSegment(cid: Long, index: Int) = api.danmakuSegment(cid, index)
-    suspend fun sponsorSegments(bvid: String, cid: Long) = api.sponsorSegments(bvid, cid)
+    suspend fun sponsorSegments(bvid: String, cid: Long, customServer: String = "") =
+        api.sponsorSegments(bvid, cid, customServer)
+    suspend fun sponsorServerProbe(base: String) = api.sponsorServerProbe(base)
     suspend fun comments( aid: Long, page: Int, upMid: Long = 0, sort: Int = 2, ) = api.comments(aid, page, upMid, sort)
     suspend fun commentsByOid( oid: String, type: Int, page: Int, upMid: Long = 0, sort: Int = 2, ) = api.commentsByOid(oid, type, page, upMid, sort)
     suspend fun replies(aid: Long, root: Long, page: Int = 1, upMid: Long = 0) = api.replies(aid, root, page, upMid)

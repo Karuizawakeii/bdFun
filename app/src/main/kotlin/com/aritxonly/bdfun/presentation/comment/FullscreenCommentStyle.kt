@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.aritxonly.bdfun.bdFunContentColors
 import com.aritxonly.teakui.theme.LocalTeakContentColors
-import com.aritxonly.teakui.theme.TeakContentColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -33,7 +33,7 @@ internal fun FullscreenCommentTheme(content: @Composable () -> Unit) {
     MiuixTheme(colors = com.aritxonly.bdfun.hyperDarkColors()) {
         MaterialTheme(colorScheme = com.aritxonly.bdfun.appMaterialColors(dark = true)) {
             CompositionLocalProvider(
-                LocalTeakContentColors provides TeakContentColors(Color.Black, Color(0xFF161616)),
+                LocalTeakContentColors provides bdFunContentColors(dark = true),
                 LocalFullscreenCommentPanel provides true,
                 content = content,
             )

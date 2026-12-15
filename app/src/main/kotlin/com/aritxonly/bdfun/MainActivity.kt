@@ -10,10 +10,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.aritxonly.bdfun.core.domain.resolveDarkTheme
 import com.aritxonly.bdfun.core.domain.update.UpdateRelease
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.bdfun.presentation.update.StartupUpdateDialog
+import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.aritxonly.bdfun.data.SettingsStore
+import com.aritxonly.bdfun.ui.syncSystemBarIcons
 import kotlinx.coroutines.launch
 
 class MainActivity : BdFunActivity() {
@@ -54,16 +58,16 @@ class MainActivity : BdFunActivity() {
         settings = AppGraph.settings
         // App 内深浅色不一定跟随系统：首帧窗口背景按用户设置先铺好，避免深色模式闪白。
         runCatching {
-            val dark = when (settings.darkMode) {
-                1 -> false
-                2 -> true
-                else -> resources.configuration.uiMode and
+            val dark = resolveDarkTheme(
+                settings.darkMode,
+                resources.configuration.uiMode and
                     android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
-                    android.content.res.Configuration.UI_MODE_NIGHT_YES
-            }
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES,
+                playbackPage = false,
+            )
             window.setBackgroundDrawable(
                 android.graphics.drawable.ColorDrawable(
-                    if (dark) android.graphics.Color.BLACK else 0xFFF3F3F3.toInt(),
+                    if (dark) BdFunPalette.pageBackground(true).toArgb() else 0xFFF3F3F3.toInt(),
                 ),
             )
         }
@@ -78,11 +82,9 @@ class MainActivity : BdFunActivity() {
         handleIntent(intent)
         maybeEnterPortraitOnColdStart(savedInstanceState, intent)
         setContent {
-            val splashDark = when (settings.darkMode) {
-                1 -> false
-                2 -> true
-                else -> androidx.compose.foundation.isSystemInDarkTheme()
-            }
+            val splashDark = resolveDarkTheme(
+                settings.darkMode, androidx.compose.foundation.isSystemInDarkTheme(), playbackPage = false,
+            )
             val morphMenu = androidx.compose.runtime.remember {
                 com.aritxonly.teakui.navigation.TeakMorphMenuController()
             }
@@ -144,6 +146,18 @@ class MainActivity : BdFunActivity() {
     override fun onResume() {
         super.onResume()
         AppGraph.refreshRemoteSettings()
+        // 从深色播放页返回时状态栏图标会沿用上一个页面的明暗，这里按主壳主题补一次。
+        runCatching {
+            syncSystemBarIcons(
+                resolveDarkTheme(
+                    settings.darkMode,
+                    resources.configuration.uiMode and
+                        android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+                        android.content.res.Configuration.UI_MODE_NIGHT_YES,
+                    playbackPage = false,
+                ),
+            )
+        }
         // 只在这次进程的第一次前台读取剪贴板：旋转重建、从视频页返回都不再重复弹跳转。
         if (!clipboardChecked) {
             clipboardChecked = true

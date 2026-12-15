@@ -24,6 +24,10 @@ window.SETTINGS_CATALOG = [
               {
                 "title": "深色",
                 "value": 2
+              },
+              {
+                "title": "仅播放页深色",
+                "value": 3
               }
             ]
           },
@@ -738,6 +742,23 @@ window.SETTINGS_CATALOG = [
                 "value": 2
               }
             ]
+          },
+          {
+            "pref_name": "sponsor_server_status",
+            "type": "extension",
+            "title": "服务器状态",
+            "storage": "none",
+            "default": "",
+            "visible_when": "extension:sponsor_server_status"
+          },
+          {
+            "pref_name": "sponsor_server_url",
+            "type": "extension",
+            "title": "自定义服务器",
+            "subtitle": "留空使用官方节点",
+            "storage": "none",
+            "default": "",
+            "visible_when": "extension:sponsor_server_url"
           },
           {
             "pref_name": "hot_danmaku",

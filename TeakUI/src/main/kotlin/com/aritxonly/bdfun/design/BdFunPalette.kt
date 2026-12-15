@@ -16,6 +16,10 @@ object BdFunPalette {
     val XmOrangeDeep = Color(0xFFD96A00)
     val OpGreen = Color(0xFF006B33)
     val OpGreenDeep = Color(0xFF00522A)
+
+    /** 深色页面底色：PiliPlus 默认深色也是深灰而不是纯黑。 */
+    val DarkPage = Color(0xFF191919)
+
     fun brand(style: Int): Color = when (style) {
         1 -> HyperBlue
         2 -> XmOrange
@@ -28,7 +32,7 @@ object BdFunPalette {
         3 -> OpGreenDeep
         else -> AcPinkDeep
     }
-    fun pageBackground(dark: Boolean): Color = if (dark) Color.Black else Color(0xFFF3F3F3)
+    fun pageBackground(dark: Boolean): Color = if (dark) DarkPage else Color(0xFFF3F3F3)
 }
 
 fun hyperLightColors(brand: Color) = miuixLightColorScheme(
@@ -65,10 +69,10 @@ fun hyperDarkColors(brand: Color, brandDeep: Color) = miuixDarkColorScheme(
     onPrimaryVariant = Color(0xFFFFD9E3),
     secondaryVariant = brandDeep,
     onSecondaryVariant = Color.White,
-    background = Color.Black,
+    background = BdFunPalette.DarkPage,
     onBackground = Color(0xFFF2F2F2),
     onBackgroundVariant = Color(0xFFA6A6A6),
-    surface = Color(0xFF000000),
+    surface = BdFunPalette.DarkPage,
     onSurface = Color(0xFFF2F2F2),
     surfaceVariant = Color(0xFF333333),
     onSurfaceSecondary = Color(0xFFF2F2F2).copy(alpha = 0.8f),

@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.compose.ui.graphics.toArgb
+import com.aritxonly.bdfun.core.domain.resolveDarkTheme
 
 /** 为厂商 Activity 转场维护窗口背景和退出状态。 */
 abstract class VendorTransitionActivity : BdFunActivity() {
@@ -24,11 +25,11 @@ abstract class VendorTransitionActivity : BdFunActivity() {
         syncOneTakeWindowBackground()
     }
 
-    internal fun usesDarkPageTheme(): Boolean = when (AppGraph.settings.darkMode) {
-        1 -> false
-        2 -> true
-        else -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    }
+    internal open fun usesDarkPageTheme(): Boolean = resolveDarkTheme(
+        AppGraph.settings.darkMode,
+        resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
+        playbackPage = false,
+    )
 
     internal fun oneTakeWindowBackgroundColor(): Int = appPageBackground(usesDarkPageTheme()).toArgb()
 

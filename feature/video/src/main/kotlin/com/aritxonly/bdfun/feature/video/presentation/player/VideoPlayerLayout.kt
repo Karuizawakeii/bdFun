@@ -13,8 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
 
 @Composable
@@ -38,7 +38,7 @@ fun VideoPlayerLayout(
     if (!story) BindRelatedWait(ui, actions.navigation)
     Box(
         modifier = modifier
-            .background(Color.Black)
+            .background(BdFunPalette.DarkPage)
             .onGloballyPositioned { ui.danmakuHit.coordinates = it }
             .then(if (story) Modifier else playerInteractionModifier(playback, ui, fullscreen, ports.page, ports.gestures, onToggleFullscreen)),
     ) {

@@ -97,6 +97,8 @@ interface PlaybackSettings {
     var chapterProgressAlwaysVisible: Boolean
     /** 空降助手：0 关闭 / 1 提示 / 2 自动跳过。 */
     var sponsorSkipMode: Int
+    /** 空降助手自定义服务器；空串表示只使用官方节点。 */
+    var sponsorServer: String
     var bluetoothLatencyMs: Int
     var decoderMode: Int
     var codecPreference: String

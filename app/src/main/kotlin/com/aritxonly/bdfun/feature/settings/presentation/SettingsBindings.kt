@@ -158,6 +158,7 @@ open class SettingsBindings internal constructor(
     override var progressBarMode: Int by projection.property("progressBarModeState", { controller.progressBarMode }, { controller.progressBarMode = it })
     override var chapterProgressAlwaysVisible: Boolean by projection.property("chapterProgressAlwaysVisibleState", { controller.chapterProgressAlwaysVisible }, { controller.chapterProgressAlwaysVisible = it })
     override var sponsorSkipMode: Int by projection.property("sponsorSkipModeState", { controller.sponsorSkipMode }, { controller.sponsorSkipMode = it })
+    override var sponsorServer: String by projection.property("sponsorServerState", { controller.sponsorServer }, { controller.sponsorServer = it })
     override var hotDanmakuEnabled: Boolean by projection.property("hotDanmakuState", { controller.hotDanmakuEnabled }, { controller.hotDanmakuEnabled = it })
     override var bluetoothLatencyMs: Int by projection.property("btLatencyMsState", { controller.bluetoothLatencyMs }, { controller.bluetoothLatencyMs = it })
     override var sentHistoryEntry: Boolean by projection.property("sentHistoryEntryState", { controller.sentHistoryEntry }, { controller.sentHistoryEntry = it })

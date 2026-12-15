@@ -11,7 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform
 
 @Composable
@@ -38,7 +38,7 @@ internal fun BoxScope.PlayerEndState(
     ui: VideoPlayerUiStateHolder, ports: PlayerRenderPorts,
 ): Boolean {
     if (ui.waitingForRelated.value != null) {
-        Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(BdFunPalette.DarkPage), contentAlignment = Alignment.Center) {
             ports.feedback.buffering(Modifier)
         }
         return true

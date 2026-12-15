@@ -111,6 +111,7 @@ internal class PlaybackSettingsStateHolder(
             prefs.edit().putBoolean("chapter_progress_always_visible", value).apply()
         }
     private val sponsorSkipModeState = stateCell("sponsorSkipModeState", prefs.getInt("sponsor_skip_mode", 1))
+    private val sponsorServerState = stateCell("sponsorServerState", prefs.getString("sponsor_server", "").orEmpty())
     private val btLatencyMsState = stateCell("btLatencyMsState", prefs.getInt("bt_latency_ms", 100))
 
     /** 「我的」页底部「我的评论与弹幕」入口是否显示（默认显示）。 */
@@ -358,6 +359,13 @@ internal class PlaybackSettingsStateHolder(
         set(value) {
             sponsorSkipModeState.value = value.coerceIn(0, 2)
             prefs.edit().putInt("sponsor_skip_mode", sponsorSkipModeState.value).apply()
+        }
+
+    override var sponsorServer: String
+        get() = sponsorServerState.value
+        set(value) {
+            sponsorServerState.value = value.trim()
+            prefs.edit().putString("sponsor_server", sponsorServerState.value).apply()
         }
 
     override var bluetoothLatencyMs: Int

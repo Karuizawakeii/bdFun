@@ -21,11 +21,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.*
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.teakui.chrome.TeakPageRecording
 import com.aritxonly.teakui.chrome.teakPageCapture
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -39,7 +39,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 internal fun LiveRoomRender.WideLiveLayout(
     onToggleFullscreen: () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(BdFunPalette.DarkPage)) {
         val detailsWidth = 360.dp.coerceAtLeast(maxWidth * 0.3f)
         Row(Modifier.fillMaxSize()) {
             Box(
@@ -49,7 +49,7 @@ internal fun LiveRoomRender.WideLiveLayout(
                     .teakPageCapture()
                     .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                     .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
-                    .background(Color.Black),
+                    .background(BdFunPalette.DarkPage),
             ) {
                 if (player != null) {
                     LivePlayerSurface(player, Modifier.fillMaxSize())

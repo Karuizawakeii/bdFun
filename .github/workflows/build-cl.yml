@@ -1,0 +1,73 @@
+name: 自动构建 CL 版
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["自动同步上游"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-cl-main
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 构建 Release APK（不发布 Release）
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: 检出 main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: 配置 JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 配置 Android 开发环境
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+
+      - name: 安装 Android SDK
+        run: sdkmanager 'platforms;android-37.2' 'build-tools;37.0.0'
+
+      - name: 准备固定 UI 组件源码
+        run: |
+          python3 tools/setup-adaptive-teakui.py
+          python3 tools/setup-miuix.py
+
+      - name: 配置 Gradle 和构建缓存
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 构建 Release APK
+        run: bash ./gradlew :app:assembleRelease --stacktrace
+
+      - name: 记录构建提交
+        id: build-info
+        run: |
+          sha="$(git rev-parse --short HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/bdFun-cl-${sha}.apk"
+          ls -lh "$RUNNER_TEMP/bdFun-cl-${sha}.apk"
+
+      - name: 上传 CL 版 APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: bdFun-cl-${{ steps.build-info.outputs.sha }}
+          path: ${{ runner.temp }}/bdFun-cl-${{ steps.build-info.outputs.sha }}.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 30

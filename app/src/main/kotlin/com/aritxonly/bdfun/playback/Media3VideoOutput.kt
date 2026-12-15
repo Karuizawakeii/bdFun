@@ -4,14 +4,15 @@ package com.aritxonly.bdfun.playback
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.TextureView
 import android.widget.FrameLayout
 import androidx.media3.common.Player
+import androidx.compose.ui.graphics.toArgb
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.aritxonly.bdfun.R
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.bdfun.core.application.PlaybackVideoOutputMode
 import com.aritxonly.bdfun.feature.video.presentation.VideoOutput
 import com.aritxonly.bdfun.infra.playback.Media3PlaybackController
@@ -73,8 +74,9 @@ internal class Media3VideoOutput(
             setKeepContentOnPlayerReset(true)
             useController = false
             resizeMode = aspectMode()
-            setShutterBackgroundColor(Color.BLACK)
-            if (mode != PlaybackVideoOutputMode.DolbyVision) setBackgroundColor(Color.BLACK)
+            val playerBackground = BdFunPalette.DarkPage.toArgb()
+            setShutterBackgroundColor(playerBackground)
+            if (mode != PlaybackVideoOutputMode.DolbyVision) setBackgroundColor(playerBackground)
             this.player = player
         }
     }

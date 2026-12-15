@@ -1,0 +1,43 @@
+name: 自动同步上游
+
+on:
+  schedule:
+    # 每 6 小时同步一次上游 main（GitHub 定时任务可能有少量延迟）。
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: 合并上游 main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: 检出当前 fork
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: 配置 Git 身份
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      - name: 拉取并合并上游
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/QxTeak/bdFun.git 2>/dev/null || \
+            git remote set-url upstream https://github.com/QxTeak/bdFun.git
+          git fetch upstream main --prune
+          echo "当前 fork: $(git rev-parse --short HEAD)"
+          echo "上游最新: $(git rev-parse --short upstream/main)"
+          git merge --no-edit upstream/main
+          git push origin HEAD:main

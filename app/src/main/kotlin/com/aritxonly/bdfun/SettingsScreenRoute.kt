@@ -10,25 +10,37 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import com.aritxonly.bdfun.core.model.settings.Setting
+import com.aritxonly.bdfun.feature.settings.application.SponsorServerStatusStateHolder
+import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.ui.SettingsDependencies
 import com.aritxonly.bdfun.ui.SettingsDestination
 import com.aritxonly.bdfun.ui.SettingsNavigation
 import com.aritxonly.bdfun.ui.SettingsScreen
+import com.aritxonly.bdfun.ui.SettingsSponsorServerRow
 import com.aritxonly.bdfun.ui.showToast
 
 @Composable
 internal fun SettingsScreenRoute(activity: ComponentActivity) {
     val dependencies = remember { SettingsDependencies(AppGraph::settingsCdnStateHolder, AppGraph.mineLayout, AppGraph.recommendationOptimizer) }
+    val scope = rememberCoroutineScope()
+    val sponsorStatus = remember(scope) {
+        SponsorServerStatusStateHolder(scope) { base -> AppGraph.api.sponsorServerProbe(base) }
+    }
+    DisposableEffect(sponsorStatus) { onDispose { sponsorStatus.close() } }
     SettingsScreen(AppGraph.settings,
         SettingsNavigation({ activity.finish() }, { AppGraph.logout(); activity.finish() },
             { destination -> openSettingsDestination(activity, destination) },
             { url -> openSettingsWebLink(activity, url) }, { activity.showToast(it) }),
         dependencies, AppGraph.api.isLoggedIn, AppGraph.settings.indexed,
-        extensions = recommendationSettingsExtensions(dependencies.recommendation) { activity.showToast(it) },
+        extensions = recommendationSettingsExtensions(dependencies.recommendation) { activity.showToast(it) } +
+            sponsorServerSettingsExtensions(AppGraph.settings, sponsorStatus) { activity.showToast(it) },
     )
 }
 
@@ -94,3 +106,12 @@ private fun recommendationSettingsExtensions(
         }
     }
 }
+
+private fun sponsorServerSettingsExtensions(
+    settings: SettingsBindings,
+    status: SponsorServerStatusStateHolder,
+    notify: (String) -> Unit,
+): Map<String, @Composable (Setting) -> Unit> =
+    listOf("sponsor_server_status", "sponsor_server_url").associateWith {
+        { entry -> SettingsSponsorServerRow(entry, settings, status, notify) }
+    }

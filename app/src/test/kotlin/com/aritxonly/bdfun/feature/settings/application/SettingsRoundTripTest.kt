@@ -128,6 +128,7 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("progressBarMode", 0, 1, { it.progressBarMode }, { s, v -> s.progressBarMode = v }),
             SettingCase("chapterProgressAlwaysVisible", true, false, { it.chapterProgressAlwaysVisible }, { s, v -> s.chapterProgressAlwaysVisible = v }),
             SettingCase("sponsorSkipMode", 1, 2, { it.sponsorSkipMode }, { s, v -> s.sponsorSkipMode = v }),
+            SettingCase("sponsorServer", "", "https://bsb.example", { it.sponsorServer }, { s, v -> s.sponsorServer = v }),
             SettingCase("hotDanmakuEnabled", true, false, { it.hotDanmakuEnabled }, { s, v -> s.hotDanmakuEnabled = v }),
             SettingCase("videoInteraction", true, false, { it.videoInteraction }, { s, v -> s.videoInteraction = v }),
             SettingCase("bluetoothLatencyMs", 100, 0, { it.bluetoothLatencyMs }, { s, v -> s.bluetoothLatencyMs = v }),

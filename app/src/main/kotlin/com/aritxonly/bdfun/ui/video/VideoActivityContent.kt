@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aritxonly.bdfun.TeakOneTake
 import com.aritxonly.bdfun.VideoActivity
 import com.aritxonly.bdfun.appPageBackground
+import com.aritxonly.bdfun.core.domain.resolveDarkTheme
 import com.aritxonly.bdfun.discardTransitionParents
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.core.navigation.Route
@@ -159,6 +160,7 @@ private fun VideoBrowsingScene(
             TeakActivityScaffold(
                 settings = settings,
                 onBack = navigation.onBack,
+                playbackPage = true,
                 options = ActivityPageOptions(backRevealed = false, showBackButton = false,
                     showTopBar = false, showScrollTop = !fullscreen, customMorphMenuHost = !fullscreen && !pipMode),
                 disc = ActivityDiscOptions(showBackgroundDisc = false),
@@ -201,11 +203,7 @@ private fun VideoBrowsingScene(
 @Composable
 private fun rememberVideoBrowsingContentBackdrop(settings: SettingsBindings): top.yukonga.miuix.kmp.blur.LayerBackdrop {
     // Tab 只采播放器下方的内容，避免整个视频层参与离屏合成。
-    val dark = when (settings.darkMode) {
-        1 -> false
-        2 -> true
-        else -> isSystemInDarkTheme()
-    }
+    val dark = resolveDarkTheme(settings.darkMode, isSystemInDarkTheme(), playbackPage = true)
     val contentBackground = appPageBackground(dark)
     return top.yukonga.miuix.kmp.blur.rememberLayerBackdrop {
         drawRect(contentBackground)
@@ -257,8 +255,8 @@ private fun rememberRelatedVideoTransition(
             opening = true
             TeakOneTake.openBrowsingVideo(
                 activity, bounds, radius, next, useNativeReturn = true,
-                // 播完推荐叠在黑色播放器上，普通相关推荐则叠在详情页底色上。
-                foregroundColor = if (fromPlaybackEnd) android.graphics.Color.BLACK else activity.oneTakeWindowBackgroundColor(),
+                // 播放器与详情页现在共用深灰底，播完推荐和相关推荐使用同一底色。
+                foregroundColor = activity.oneTakeWindowBackgroundColor(),
             ) {
                 opening = false
                 if (!activity.isFinishing) onOpen(next)

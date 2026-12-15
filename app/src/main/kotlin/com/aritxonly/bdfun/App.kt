@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import com.aritxonly.teakui.theme.TeakUiStyle
 import com.aritxonly.teakui.material.LocalTeakBackdrop
+import com.aritxonly.teakui.theme.LocalTeakContentColors
 import com.aritxonly.teakui.TeakUITheme
 import com.aritxonly.bdfun.data.SettingsStore
 
@@ -35,7 +36,8 @@ fun BdFunApp(settings: SettingsStore, overlay: @Composable () -> Unit = {}) {
             val shell = rememberMainShellState(background)
             CompositionLocalProvider(LocalTeakBackdrop provides shell.backdrops.main,
                 com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,
-                com.aritxonly.bdfun.ui.LocalRichTextDependencies provides AppGraph.richTextDependencies) {
+                com.aritxonly.bdfun.ui.LocalRichTextDependencies provides AppGraph.richTextDependencies,
+                LocalTeakContentColors provides bdFunContentColors(theme.dark)) {
                 MainShellEffects(shell)
                 MainScaffold(settings, shell, theme.dark, background)
                 // 全局形变菜单宿主：在 LocalTeakBackdrop（主壳玻璃底片）作用域内，

@@ -5,6 +5,7 @@ import com.aritxonly.bdfun.input.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
+import com.aritxonly.bdfun.core.domain.resolveDarkTheme
 import com.aritxonly.bdfun.ui.syncSystemBarIcons
 
 class SettingsActivity : BdFunActivity() {
@@ -13,11 +14,7 @@ class SettingsActivity : BdFunActivity() {
         enableEdgeToEdge()
         AppGraph.ensure(applicationContext)
         setContent {
-            val dark = when (AppGraph.settings.darkMode) {
-                1 -> false
-                2 -> true
-                else -> isSystemInDarkTheme()
-            }
+            val dark = resolveDarkTheme(AppGraph.settings.darkMode, isSystemInDarkTheme(), playbackPage = false)
             LaunchedEffect(dark) { syncSystemBarIcons(dark) }
             SettingsScreenRoute(this)
         }

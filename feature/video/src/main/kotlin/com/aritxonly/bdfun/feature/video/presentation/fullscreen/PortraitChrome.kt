@@ -12,6 +12,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.common.formatCount
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.bdfun.design.PlayGlyph
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -176,7 +177,7 @@ internal fun PortraitToolbar(
     panel: (FullscreenPanel) -> Unit, appearance: FullscreenAppearance,
 ) {
     val icons = appearance.icons
-    Row(Modifier.fillMaxWidth().background(Color.Black).navigationBarsPadding()
+    Row(Modifier.fillMaxWidth().background(BdFunPalette.DarkPage).navigationBarsPadding()
         .padding(bottom = if (LocalPortraitMode.current?.bottomLift == true)
             com.aritxonly.teakui.chrome.TeakChromeDefaults.RaisedBottomBarExtra else 0.dp)
         .padding(horizontal = 8.dp, vertical = 4.dp),

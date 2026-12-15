@@ -151,7 +151,9 @@ class Media3LivePlayback(
 
     fun createView(context: Context): View = (LayoutInflater.from(context).inflate(layoutId, null) as PlayerView).apply {
         useController = false
-        setShutterBackgroundColor(android.graphics.Color.BLACK)
+        // 与 App 深灰页面底一致；直播画面未出帧时不再闪纯黑。
+        setShutterBackgroundColor(0xFF191919.toInt())
+        setBackgroundColor(0xFF191919.toInt())
         this.player = this@Media3LivePlayback.player
     }
 

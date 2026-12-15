@@ -9,6 +9,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,8 +18,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aritxonly.bdfun.appMaterialColors
+import com.aritxonly.bdfun.bdFunContentColors
+import com.aritxonly.bdfun.core.domain.resolveDarkTheme
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import com.aritxonly.bdfun.hyperDarkColors
 import com.aritxonly.bdfun.hyperLightColors
@@ -28,6 +36,7 @@ import com.aritxonly.teakui.chrome.TeakRootBarSlots
 import com.aritxonly.teakui.chrome.TeakRootTransition
 import com.aritxonly.teakui.chrome.TeakRootOverlays
 import com.aritxonly.teakui.chrome.TeakPageScrollState
+import com.aritxonly.teakui.theme.LocalTeakContentColors
 import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
 import com.aritxonly.teakui.TeakUITheme
 
@@ -45,6 +54,7 @@ internal fun TeakActivityScaffold(
     options: ActivityPageOptions = ActivityPageOptions(),
     disc: ActivityDiscOptions = ActivityDiscOptions(),
     slots: ActivityPageSlots = ActivityPageSlots(), pageState: TeakPageScrollState? = null,
+    playbackPage: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val backRevealed = options.backRevealed
@@ -75,7 +85,7 @@ internal fun TeakActivityScaffold(
         settings.exitVideoControl == 1 && BackgroundPlayback.active &&
         !com.aritxonly.teakui.chrome.isWideFoldTopBar()
     PageChromeScope {
-    TeakBareTheme(settings) { _, materialColors ->
+    TeakBareTheme(settings, playbackPage = playbackPage) { _, materialColors ->
         TeakRootPage(
             bar = TeakRootBar(
                 title = title, onBack = onBack, show = showTopBar, showBack = showBackButton,
@@ -161,19 +171,35 @@ private fun androidx.compose.foundation.layout.BoxScope.BackgroundDiscOverlay(
 @Composable
 fun TeakBareTheme(
     settings: SettingsBindings,
+    playbackPage: Boolean = false,
     content: @Composable (dark: Boolean, materialColors: androidx.compose.material3.ColorScheme) -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
-    val dark = when (settings.darkMode) {
-        1 -> false
-        2 -> true
-        else -> systemDark
-    }
+    val dark = resolveDarkTheme(settings.darkMode, systemDark, playbackPage)
     val lightColors = remember(settings.colorStyle) { hyperLightColors() }
     val darkColors = remember(settings.colorStyle) { hyperDarkColors() }
     val materialColors = appMaterialColors(dark)
-    androidx.compose.runtime.SideEffect {
+    // 独立 Activity 的窗口底色和状态栏图标都必须按 App 内主题走，不能跟着系统深浅色。
+    // 播放页自己按分栏/全屏状态接管状态栏，这里不能抢，否则浅色模式会把播放器顶部的黑条刷成深色图标。
+    val view = LocalView.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    SideEffect {
         com.aritxonly.teakui.theme.TeakUiStyle.style = settings.interfaceStyle
+        if (!playbackPage) view.context.findHostActivity()?.syncSystemBarIcons(dark)
+    }
+    // Compose 不会因为 ON_RESUME 重组；从深色播放页回来时必须主动补一次。
+    DisposableEffect(lifecycleOwner, dark, playbackPage) {
+        if (playbackPage) {
+            onDispose { }
+        } else {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    view.context.findHostActivity()?.syncSystemBarIcons(dark)
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
     }
     TeakUITheme(
         mode = settings.designThemeMode,
@@ -191,6 +217,7 @@ fun TeakBareTheme(
         androidx.compose.runtime.CompositionLocalProvider(
             com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,
             LocalRichTextDependencies provides com.aritxonly.bdfun.AppGraph.richTextDependencies,
+            LocalTeakContentColors provides bdFunContentColors(dark),
         ) { content(dark, androidx.compose.material3.MaterialTheme.colorScheme) }
     }
 }

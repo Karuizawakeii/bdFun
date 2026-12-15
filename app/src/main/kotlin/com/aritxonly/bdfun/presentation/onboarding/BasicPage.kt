@@ -53,8 +53,8 @@ private fun OnboardingAppearanceCard(settings: OnboardingBasicSettings, actions:
     TeakSettingsCard(title = "外观", modifier = Modifier.fillMaxWidth()) {
         TeakSettingsDropdownRow(
             title = "主题",
-            options = listOf("跟随系统", "浅色", "深色"),
-            selected = settings.darkMode.coerceIn(0, 2),
+            options = listOf("跟随系统", "浅色", "深色", "仅播放页深色"),
+            selected = settings.darkMode.coerceIn(0, 3),
             onSelected = { actions.setDarkMode(it) },
         )
         TeakSettingsDropdownRow(

@@ -20,13 +20,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.aritxonly.bdfun.design.BdFunPalette
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import com.aritxonly.teakui.navigation.TeakMorphMenuHost
 import com.aritxonly.teakui.navigation.TeakMorphMenuState
@@ -77,7 +77,7 @@ internal fun LiveRoomScreen(
         ui.wideFullscreen = false
     }
 
-    TeakRootLayerPage(modifier = modifier.fillMaxSize().background(Color.Black), backdrop = null) {
+    TeakRootLayerPage(modifier = modifier.fillMaxSize().background(BdFunPalette.DarkPage), backdrop = null) {
         CompositionLocalProvider(LocalTeakPageScrollState provides pageChrome) {
             when {
                 wideSplit && wideFullscreen -> render.LandscapeLiveLayout { ui.wideFullscreen = false }

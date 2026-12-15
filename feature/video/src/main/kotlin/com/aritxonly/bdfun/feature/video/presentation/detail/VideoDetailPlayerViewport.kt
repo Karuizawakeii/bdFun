@@ -20,9 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.aritxonly.bdfun.design.BdFunPalette
 
 @Composable
 fun androidx.compose.foundation.layout.BoxScope.VideoDetailPlayerViewport(
@@ -54,24 +54,24 @@ private fun androidx.compose.foundation.layout.BoxScope.videoDetailViewportModif
     val playerTopInset = viewport.playerTopInset
     val sheet = LocalPortraitSheetHeight.current
     return if (fullscreen && sheet > 0f && !pictureInPicture) {
-        Modifier.align(Alignment.TopCenter).fillMaxWidth().fillMaxHeight(1f - sheet).background(Color.Black)
+        Modifier.align(Alignment.TopCenter).fillMaxWidth().fillMaxHeight(1f - sheet).background(BdFunPalette.DarkPage)
             .padding(top = presentation.statusBarTop * (sheet / .61f).coerceAtMost(1f)).clipToBounds()
     } else if (fullscreen || pictureInPicture) {
         Modifier.fillMaxSize()
     } else if (splitPanes) {
         Modifier.align(Alignment.TopStart)
             .width(paneLayout.playerWidthDp.dp).fillMaxHeight()
-            .background(Color.Black)
+            .background(BdFunPalette.DarkPage)
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
             .padding(top = expandedTopInset)
             .clipToBounds()
     } else {
         Modifier
             .fillMaxWidth()
-            // 黑色底就是播放器窗口本身：窗口收缩，画面跟着收缩，两者不会分离。
-            // 状态栏那一条也要铺黑，否则沉浸时视频缩下去会露出白色页面底。
+            // 深灰底就是播放器窗口本身：窗口收缩，画面跟着收缩，两者不会分离。
+            // 状态栏那一条也要铺同色，否则沉浸时视频缩下去会露出浅色页面底。
             .height(playerBlockHeight)
-            .background(androidx.compose.ui.graphics.Color.Black)
+            .background(BdFunPalette.DarkPage)
             .padding(top = playerTopInset)
             .clipToBounds()
             .align(Alignment.TopCenter)

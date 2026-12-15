@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Dispatcher
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -261,29 +262,63 @@ internal suspend fun BiliApiContext.danmakuXml(cid: Long): List<DanmakuItem> = w
 }
 
 /**
- * 空降助手：从 BilibiliSponsorBlock 公共 API 拉取当前视频的片段。
+ * 空降助手：从 BilibiliSponsorBlock 官方节点拉取当前视频的片段。
  * 只在视频页进入时请求一次，结果缓存在内存里，不参与每帧逻辑。
  */
 
-internal suspend fun BiliApiContext.sponsorSegments(bvid: String, cid: Long): List<SponsorSegment> = withContext(Dispatchers.IO) {
+internal suspend fun BiliApiContext.sponsorSegments(
+    bvid: String,
+    cid: Long,
+    customServer: String,
+): List<SponsorSegment> = withContext(Dispatchers.IO) {
     if (bvid.isBlank() || cid <= 0) return@withContext emptyList()
-    val cacheKey = "$bvid:$cid"
+    // 自定义服务器也会参与缓存键：切换节点后不能继续读到旧节点的片段。
+    val cacheKey = "$bvid:$cid:${customServer.trim()}"
     sponsorSegments.get(cacheKey)?.let { return@withContext it }
-    val result = cancellableCatching {
-        val request = Request.Builder()
-            .url("https://bsb.prts.cc/api/skipSegments?videoID=$bvid")
-            .header("User-Agent", UA)
-            .get()
-            .build()
-        val text = http.await(request).use { response ->
-            if (response.code == 404) return@cancellableCatching emptyList()
-            if (!response.isSuccessful) error("空降助手请求失败: ${response.code}")
-            response.body?.string().orEmpty()
+    val result = loadSponsorSegments(bvid, cid, customServer) { url ->
+        // 单节点最多等 6 秒；超时或网络错误就换下一个镜像。
+        withTimeoutOrNull(SPONSOR_REQUEST_TIMEOUT_MS) {
+            cancellableCatching {
+                val request = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", UA)
+                    .header("Accept", "application/json")
+                    .get()
+                    .build()
+                http.await(request).use { response ->
+                    if (!response.isSuccessful) error("空降助手请求失败: ${response.code}")
+                    response.body?.string().orEmpty()
+                }
+            }.getOrNull()
         }
-        mapSponsorSegments(text, cid)
-    }.getOrNull() ?: return@withContext emptyList()
+    } ?: return@withContext emptyList()
     sponsorSegments.put(cacheKey, result)
     result
+}
+
+private const val SPONSOR_REQUEST_TIMEOUT_MS = 6_000L
+private const val SPONSOR_PROBE_TIMEOUT_MS = 4_000L
+
+/** 服务器状态：只探测健康检查端点，不拉片段，避免设置页打开时产生大请求。 */
+internal suspend fun BiliApiContext.sponsorServerProbe(base: String): SponsorServerProbe? = withContext(Dispatchers.IO) {
+    val started = System.nanoTime()
+    withTimeoutOrNull(SPONSOR_PROBE_TIMEOUT_MS) {
+        cancellableCatching {
+            val request = Request.Builder()
+                .url("${base.trimEnd('/')}/api/ready")
+                .header("User-Agent", UA)
+                .header("Accept", "text/plain")
+                .get()
+                .build()
+            http.await(request).use { response ->
+                SponsorServerProbe(
+                    url = base,
+                    online = response.isSuccessful,
+                    latencyMs = if (response.isSuccessful) (System.nanoTime() - started) / 1_000_000 else null,
+                )
+            }
+        }.getOrNull()
+    }
 }
 
 internal suspend fun BiliApiContext.sendDanmaku(
