@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.video.VideoDetail
 import com.aritxonly.bdfun.core.model.video.VideoItem
+import com.aritxonly.bdfun.design.reuseMediaCardLayer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
