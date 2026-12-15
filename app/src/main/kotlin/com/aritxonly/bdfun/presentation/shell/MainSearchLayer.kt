@@ -75,6 +75,7 @@ internal fun MainSearchLayer(settings: SettingsBindings, shell: MainShellState, 
                         resetKey = openTick,
                         retainedSubmitted = input.returnTarget?.second,
                     ),
+                    searchPageBackdrop = searchBackdrop,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

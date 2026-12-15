@@ -35,11 +35,9 @@ fun FullscreenSeekBar(
     modifier: Modifier = Modifier,
     externalPressed: Boolean = false,
     externalLook: Float = 0f,
-    onScrubStart: () -> Unit = {},
-    onScrubEnd: () -> Unit = {},
-    onLookChanged: (Float) -> Unit = {},
-    onScrubPreview: (Long) -> Unit = {},
+    scrub: FullscreenScrubActions = FullscreenScrubActions({}, {}, {}, {}),
     chapters: List<VideoChapter> = emptyList(),
+    accentColor: Color = Color(0xFFFB7299),
 ) {
 
     val ui = remember { FullscreenSeekBarUiStateHolder() }
@@ -55,18 +53,16 @@ fun FullscreenSeekBar(
     BoxWithConstraints(
         modifier = modifier
             .height(24.dp)
-            .fullscreenSeekGestures(durationMs, ui, onSeek, onScrubStart, onScrubEnd, onLookChanged, onScrubPreview),
+            .fullscreenSeekGestures(durationMs, ui, onSeek, scrub),
         contentAlignment = Alignment.CenterStart,
     ) {
-        FullscreenSeekTrack(maxWidth, shown, durationMs, bufferedMs, pressed || externalPressed, dragLook, externalLook, chapters)
+        FullscreenSeekTrack(maxWidth, shown, durationMs, bufferedMs, pressed || externalPressed, dragLook, externalLook, chapters, accentColor)
     }
 }
 
 private fun Modifier.fullscreenSeekGestures(
     durationMs: Long, ui: FullscreenSeekBarUiStateHolder,
-    onSeek: (Long) -> Unit,
-    onScrubStart: () -> Unit, onScrubEnd: () -> Unit,
-    onLookChanged: (Float) -> Unit, onScrubPreview: (Long) -> Unit,
+    onSeek: (Long) -> Unit, scrub: FullscreenScrubActions,
 ): Modifier {
     var pressed by ui.pressed
     var dragRatio by ui.dragRatio
@@ -76,12 +72,12 @@ private fun Modifier.fullscreenSeekGestures(
             val down = awaitFirstDown(requireUnconsumed = false)
             pressed = true
             dragLook = 0f
-            onScrubStart()
-            onLookChanged(0f)
+            scrub.onScrubStart()
+            scrub.onScrubLook(0f)
             var lastX = down.position.x
             if (durationMs > 0) {
                 dragRatio = (down.position.x / size.width).coerceIn(0f, 1f)
-                onScrubPreview((dragRatio * durationMs).toLong())
+                scrub.onScrubPreview((dragRatio * durationMs).toLong())
             }
             while (true) {
                 val event = awaitPointerEvent()
@@ -91,12 +87,12 @@ private fun Modifier.fullscreenSeekGestures(
                 if (kotlin.math.abs(dx) > 0.5f) {
                     dragLook = (dragLook + dx / (size.width * 0.08f))
                         .coerceIn(-1f, 1f)
-                    onLookChanged(dragLook)
+                    scrub.onScrubLook(dragLook)
                 }
                 lastX = change.position.x
                 if (durationMs > 0) {
                     dragRatio = (change.position.x / size.width).coerceIn(0f, 1f)
-                    onScrubPreview((dragRatio * durationMs).toLong())
+                    scrub.onScrubPreview((dragRatio * durationMs).toLong())
                 }
                 change.consume()
             }
@@ -106,9 +102,9 @@ private fun Modifier.fullscreenSeekGestures(
             dragRatio = -1f
             dragLook = 0f
             pressed = false
-            onScrubEnd()
-            onLookChanged(0f)
-            onScrubPreview(-1L)
+            scrub.onScrubEnd()
+            scrub.onScrubLook(0f)
+            scrub.onScrubPreview(-1L)
         }
 }
 }
@@ -118,9 +114,10 @@ private fun FullscreenSeekTrack(
     w: androidx.compose.ui.unit.Dp, shown: Float, durationMs: Long, bufferedMs: Long,
     thick: Boolean, dragLook: Float, externalLook: Float,
     chapters: List<VideoChapter>,
+    accentColor: Color,
 ) {
     val thickness = if (thick) 4.dp else 2.5.dp
-    val seekPink = Color(0xFFFB7299)
+    val seekPink = accentColor
     val bufferedRatio = if (durationMs > 0) {
         (bufferedMs.toFloat() / durationMs).coerceIn(shown, 1f)
     } else {

@@ -46,7 +46,8 @@ internal fun PlayerInlineControls(
     if (!fullscreen && !fsAudioOnly && !pictureInPicture && !controlsVisible &&
         visuals.chapterProgressAlwaysVisible && chapters.isNotEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            AlwaysVisibleChapterProgress(chapters, positionMs, durationMs, Modifier) { fsActions.onSeek(it) }
+            AlwaysVisibleChapterProgress(chapters, positionMs, durationMs, Modifier, { fsActions.onSeek(it) },
+                visuals.appearance.accentColor)
         }
     }
     InlineChaptersSheet(show = chaptersOpen && !fullscreen && !pictureInPicture,

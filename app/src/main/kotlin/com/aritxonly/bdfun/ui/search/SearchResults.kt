@@ -35,6 +35,7 @@ internal fun SearchResults(
     onLoadMore: () -> Unit = {},
     onLoadMoreUsers: () -> Unit = {},
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)? = null,
+    searchPageBackdrop: top.yukonga.miuix.kmp.blur.Backdrop? = null,
 ) {
     val editTransition = LocalSearchEditTransition.current
     val tab = ui.tab
@@ -71,11 +72,31 @@ internal fun SearchResults(
             SearchResultPager(presentation, content, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers)
         }
 
+        // 窄屏 header 在独立 Popup 里，和上面的搜索框共用同一块搜索页录制层；
+        // 宽屏 header 本身就在搜索页录制层内，继续采样结果内容，避免自引用。
+        val headerBackdrop = if (wideResultsBar == null) {
+            searchPageBackdrop ?: presentation.backdrop
+        } else {
+            presentation.backdrop
+        }
         // Tab / 筛选按钮固定不动，只跟随页面本身的滚动，不再随列表上移。
-        val liveBackdrop = androidx.compose.runtime.remember(presentation.backdrop, tabsAway, presentation.pager) {
-            SearchLiveBackdrop(presentation.backdrop, tabsAway, presentation.pager, presentation.listStates)
+        val liveBackdrop = androidx.compose.runtime.remember(
+            headerBackdrop, tabsAway, presentation.pager, wideResultsBar == null,
+        ) {
+            SearchLiveBackdrop(
+                headerBackdrop, tabsAway, presentation.pager, presentation.listStates,
+                screenSpace = wideResultsBar == null,
+            )
         }
         CompositionLocalProvider(LocalTeakBackdrop provides liveBackdrop) {
+            // 恢复原来“滚上去”的运动，但整条画在独立 Popup 里，
+            // 不进入顶栏 progressive blur 的录制层，因此不会被模糊。
+            val headerMotion = Modifier.graphicsLayer {
+                translationY = -48.dp.toPx() * tabsAway.value -
+                    com.aritxonly.teakui.search.TeakSearchTransitionDefaults.ContentLift.toPx() *
+                    (editTransition?.progress?.value ?: 0f)
+                alpha = (1f - tabsAway.value) * (editTransition?.alpha?.value ?: 1f)
+            }
             val header: @Composable (Modifier) -> Unit = { extra ->
                 ResultsTabHeader(
                     tab = tab,
@@ -85,19 +106,13 @@ internal fun SearchResults(
                     filters = filters,
                     onFiltersChange = onFiltersChange,
                     onApplyFilters = onApplyFilters,
-                    modifier = extra.fillMaxWidth().graphicsLayer {
-                        // 恢复原来“滚上去”的运动，但整条画在独立 Popup 里，
-                        // 不进入顶栏 progressive blur 的录制层，因此不会被模糊。
-                        translationY = -48.dp.toPx() * tabsAway.value -
-                            com.aritxonly.teakui.search.TeakSearchTransitionDefaults.ContentLift.toPx() *
-                            (editTransition?.progress?.value ?: 0f)
-                        alpha = (1f - tabsAway.value) * (editTransition?.alpha?.value ?: 1f)
-                    },
+                    modifier = extra.fillMaxWidth(),
                 )
             }
             if (wideResultsBar != null || editTransition?.editing != true || editTransition.running) SearchResultsChrome(
                 wideResultsBar = wideResultsBar,
                 header = header,
+                headerMotion = headerMotion,
                 showHeader = editTransition?.editing != true || editTransition.running,
                 filterMenu = filterMenu,
                 filterMenuVisible = filterMenuVisible,
@@ -120,6 +135,7 @@ internal fun SearchResults(
 private fun SearchResultsChrome(
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)?,
     header: @Composable (Modifier) -> Unit,
+    headerMotion: Modifier,
     showHeader: Boolean,
     filterMenu: SearchFilterMenuController,
     filterMenuVisible: Boolean,
@@ -129,7 +145,7 @@ private fun SearchResultsChrome(
 ) {
     if (wideResultsBar != null) {
         com.aritxonly.teakui.chrome.ProgressiveTopBarMaterial() {
-            Box(Modifier.statusBarsPadding()) { wideResultsBar { if (showHeader) header(Modifier) } }
+            Box(Modifier.statusBarsPadding()) { wideResultsBar { if (showHeader) header(headerMotion) } }
         }
         SearchFilterMorphHost(
             visible = filterMenuVisible,
@@ -151,6 +167,9 @@ private fun SearchResultsChrome(
         .asPaddingValues().calculateTopPadding()
     val popupTop = statusTop + HomeTopBarHeight + 6.dp
     val popupTopPx = with(density) { popupTop.roundToPx() }
+    // Color 主题的玻璃走页面材质源而不是 LocalTeakBackdrop；窄屏 Popup 也接到同一块
+    // 搜索页底片上，避免它按结果列表自己的录层采样。
+    val materialBackdrop = LocalTeakBackdrop.current
     androidx.compose.ui.window.Popup(
         alignment = Alignment.TopCenter,
         offset = androidx.compose.ui.unit.IntOffset(0, popupTopPx),
@@ -163,20 +182,31 @@ private fun SearchResultsChrome(
         val popupWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
         val screenHeight = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp
         val popupHeight = (screenHeight - popupTop).coerceAtLeast(240.dp)
-        Box(Modifier.width(popupWidth)) {
-            Box(Modifier.width(popupWidth)) { header(Modifier) }
-            // 菜单打开时把宿主撑到屏幕剩余高度：宿主、点击收起层都和 anchor 同窗口，
-            // 面板不会被同窗口的 Tab 栏压住；收起动画结束后宿主卸载，窗口恢复成 header 大小。
-            SearchFilterMorphHost(
-                visible = filterMenuVisible,
-                state = filterMenu.state,
-                onDismiss = filterMenu::requestClose,
-                filters = filters,
-                onFiltersChange = onFiltersChange,
-                onApplyFilters = onApplyFilters,
-                modifier = Modifier.width(popupWidth).height(popupHeight),
-                onExitFinished = filterMenu::onExitFinished,
-            )
+        com.aritxonly.teakui.chrome.TeakPageMaterialFrom(materialBackdrop) {
+            Box(Modifier.width(popupWidth)) {
+                // 窄屏分段栏在独立 Popup 里，拿不到主顶栏的材质宿主，永远按满进度绘制阴影。
+                // 套一层只提供宿主的 ProgressiveTopBarMaterial，让分段沿用哔哩哔哩布局首页那套
+                // 随页面滚动渐显的玻璃/阴影；材质背景限制为 0 高度，不在这里再画一条模糊。
+                com.aritxonly.teakui.chrome.ProgressiveTopBarMaterial(
+                    modifier = headerMotion,
+                    includeStatusBar = false,
+                    materialContentHeightLimit = 0.dp,
+                ) {
+                    header(Modifier)
+                }
+                // 菜单打开时把宿主撑到屏幕剩余高度：宿主、点击收起层都和 anchor 同窗口，
+                // 面板不会被同窗口的 Tab 栏压住；收起动画结束后宿主卸载，窗口恢复成 header 大小。
+                SearchFilterMorphHost(
+                    visible = filterMenuVisible,
+                    state = filterMenu.state,
+                    onDismiss = filterMenu::requestClose,
+                    filters = filters,
+                    onFiltersChange = onFiltersChange,
+                    onApplyFilters = onApplyFilters,
+                    modifier = Modifier.width(popupWidth).height(popupHeight),
+                    onExitFinished = filterMenu::onExitFinished,
+                )
+            }
         }
     }
 }

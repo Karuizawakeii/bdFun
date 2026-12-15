@@ -19,13 +19,13 @@ import com.aritxonly.teakui.material.LocalTeakBackdrop
 import com.aritxonly.teakui.material.TeakGlassIconButton
 import com.aritxonly.teakui.navigation.AdaptiveScrollableTabs
 import com.aritxonly.teakui.navigation.TeakMorphMenuAnchor
-import com.aritxonly.teakui.navigation.TeakPagerTabDefaults
 import com.aritxonly.teakui.navigation.TeakPagerTabs
 import com.aritxonly.teakui.theme.TeakUiStyle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 筛选按钮直径与分段同高（首页顶栏的分段行高也是 40dp）。 */
-private val ResultsHeaderHeight: Dp = TeakPagerTabDefaults.Height
+private val ResultsHeaderHeight: Dp
+    @Composable get() = TeakChromeDefaults.currentTopBarButtonSize
 private val ResultsHeaderGap: Dp = 8.dp
 private val ResultsHeaderInset: Dp = 12.dp
 private val ResultsTabLabels = listOf("视频", "番剧", "影视", "用户")
@@ -50,6 +50,7 @@ internal fun ResultsTabHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ResultsHeaderGap),
         ) {
+            // 完全沿用哔哩哔哩布局首页的分段：同一个组件、同一套玻璃和阴影。
             AdaptiveScrollableTabs(
                 options = ResultsTabLabels,
                 selected = tab,
@@ -94,6 +95,7 @@ private fun FilterAnchor(filterMenu: SearchFilterMenuController, modifier: Modif
     ) { onClick ->
         TeakGlassIconButton(
             topBarTool = true,
+            flatBackgroundAlpha = com.aritxonly.teakui.material.TeakGlassDefaults.flatBackgroundAlpha(),
             onClick = onClick,
             size = ResultsHeaderHeight,
             backdrop = LocalTeakBackdrop.current,
@@ -105,5 +107,6 @@ private fun FilterAnchor(filterMenu: SearchFilterMenuController, modifier: Modif
 
 @Composable
 internal fun FunnelGlyph() {
-    AppGlyph(teakIcons.Filter, MiuixTheme.colorScheme.onBackgroundVariant, size = TeakChromeDefaults.currentTopBarIconSize, contentDescription = "筛选")
+    AppGlyph(teakIcons.Filter, MiuixTheme.colorScheme.onBackground,
+        size = TeakChromeDefaults.currentTopBarIconSize, contentDescription = "筛选")
 }
