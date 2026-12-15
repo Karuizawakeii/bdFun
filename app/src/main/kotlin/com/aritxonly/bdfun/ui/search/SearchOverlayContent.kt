@@ -28,7 +28,6 @@ internal fun SearchOverlayContent(
     onLoadMoreUsers: () -> Unit = {},
     landingEntry: SearchLandingEntry = SearchLandingEntry(),
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)? = null,
-    searchPageBackdrop: top.yukonga.miuix.kmp.blur.Backdrop? = null,
 ) {
     val resultStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val retainedResult = submitted ?: landingEntry.retainedSubmitted
@@ -45,8 +44,7 @@ internal fun SearchOverlayContent(
     val showSuggestions = submitted == null || (transition?.running == true && !transition.editing)
     if (retainedResult != null) {
         resultStateHolder.SaveableStateProvider(retainedResult) {
-            SearchResults(content, ui, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers, wideResultsBar,
-                searchPageBackdrop)
+            SearchResults(content, ui, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers, wideResultsBar)
         }
     }
     if (showSuggestions) {

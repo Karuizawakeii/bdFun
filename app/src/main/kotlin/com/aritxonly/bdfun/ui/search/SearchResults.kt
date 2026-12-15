@@ -35,7 +35,6 @@ internal fun SearchResults(
     onLoadMore: () -> Unit = {},
     onLoadMoreUsers: () -> Unit = {},
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)? = null,
-    searchPageBackdrop: top.yukonga.miuix.kmp.blur.Backdrop? = null,
 ) {
     val editTransition = LocalSearchEditTransition.current
     val tab = ui.tab
@@ -72,31 +71,9 @@ internal fun SearchResults(
             SearchResultPager(presentation, content, onOpenVideo, onOpenUser, onLoadMore, onLoadMoreUsers)
         }
 
-        // 窄屏 header 在独立 Popup 里，和上面的搜索框共用同一块搜索页录制层；
-        // 宽屏 header 本身就在搜索页录制层内，继续采样结果内容，避免自引用。
-        val headerBackdrop = if (wideResultsBar == null) {
-            searchPageBackdrop ?: presentation.backdrop
-        } else {
-            presentation.backdrop
-        }
-        // Tab / 筛选按钮固定不动，只跟随页面本身的滚动，不再随列表上移。
-        val liveBackdrop = androidx.compose.runtime.remember(
-            headerBackdrop, tabsAway, presentation.pager, wideResultsBar == null,
-        ) {
-            SearchLiveBackdrop(
-                headerBackdrop, tabsAway, presentation.pager, presentation.listStates,
-                screenSpace = wideResultsBar == null,
-            )
-        }
+        val liveBackdrop = rememberSearchHeaderBackdrop(presentation, wideResultsBar != null, tabsAway)
         CompositionLocalProvider(LocalTeakBackdrop provides liveBackdrop) {
-            // 恢复原来“滚上去”的运动，但整条画在独立 Popup 里，
-            // 不进入顶栏 progressive blur 的录制层，因此不会被模糊。
-            val headerMotion = Modifier.graphicsLayer {
-                translationY = -48.dp.toPx() * tabsAway.value -
-                    com.aritxonly.teakui.search.TeakSearchTransitionDefaults.ContentLift.toPx() *
-                    (editTransition?.progress?.value ?: 0f)
-                alpha = (1f - tabsAway.value) * (editTransition?.alpha?.value ?: 1f)
-            }
+            val headerMotion = rememberSearchHeaderMotion(tabsAway, editTransition)
             val header: @Composable (Modifier) -> Unit = { extra ->
                 ResultsTabHeader(
                     tab = tab,
@@ -122,6 +99,40 @@ internal fun SearchResults(
             )
         }
     }
+}
+
+/**
+ * 窄屏 header 在独立 Popup 里，和上面的搜索框共用同一块搜索页录制层；
+ * 宽屏 header 本身就在搜索页录制层内，继续采样结果内容，避免自引用。
+ */
+@Composable
+private fun rememberSearchHeaderBackdrop(
+    presentation: SearchResultsPresentation,
+    wide: Boolean,
+    tabsAway: androidx.compose.runtime.State<Float>,
+): SearchLiveBackdrop {
+    val pageBackdrop = LocalSearchPageBackdrop.current
+    val headerBackdrop = if (wide) presentation.backdrop else pageBackdrop ?: presentation.backdrop
+    return androidx.compose.runtime.remember(
+        headerBackdrop, tabsAway, presentation.pager, wide,
+    ) {
+        SearchLiveBackdrop(
+            headerBackdrop, tabsAway, presentation.pager, presentation.listStates,
+            screenSpace = !wide,
+        )
+    }
+}
+
+/** 恢复原来“滚上去”的运动；独立 Popup 的整条 header 一起变换，阴影不会留在原地。 */
+@Composable
+private fun rememberSearchHeaderMotion(
+    tabsAway: androidx.compose.runtime.State<Float>,
+    editTransition: SearchEditTransition?,
+): Modifier = Modifier.graphicsLayer {
+    translationY = -48.dp.toPx() * tabsAway.value -
+        com.aritxonly.teakui.search.TeakSearchTransitionDefaults.ContentLift.toPx() *
+        (editTransition?.progress?.value ?: 0f)
+    alpha = (1f - tabsAway.value) * (editTransition?.alpha?.value ?: 1f)
 }
 
 /**

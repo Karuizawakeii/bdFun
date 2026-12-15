@@ -27,7 +27,6 @@ internal fun SearchOverlay(
     /** 每次打开搜索页由入口递增；搜索首页据此把列表顶回顶部。 */
     landingEntry: SearchLandingEntry = SearchLandingEntry(),
     wideResultsBar: (@Composable (@Composable () -> Unit) -> Unit)? = null,
-    searchPageBackdrop: top.yukonga.miuix.kmp.blur.Backdrop? = null,
 ) {
     val controller = remember { controllerFactory() }
     val content by controller.state.collectAsState()
@@ -51,7 +50,6 @@ internal fun SearchOverlay(
             onLoadMore = { scope.launch { controller.loadMore() } },
             onLoadMoreUsers = { scope.launch { controller.loadMoreUsers() } },
             landingEntry = landingEntry,
-            wideResultsBar = wideResultsBar,
-            searchPageBackdrop = searchPageBackdrop)
+            wideResultsBar = wideResultsBar)
     }
 }

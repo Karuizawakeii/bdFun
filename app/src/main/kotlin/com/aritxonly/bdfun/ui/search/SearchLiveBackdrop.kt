@@ -3,6 +3,7 @@ package com.aritxonly.bdfun.ui
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.State
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -12,6 +13,9 @@ import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.unit.Density
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+
+/** 主搜索页录制的整页底片；顶部搜索框与窄屏 Popup 分段共用。 */
+internal val LocalSearchPageBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /**
  * 跨 Popup 的采样层不会随主窗口内容自动失效，在绘制时订阅滚动和显隐动画。
