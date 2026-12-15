@@ -17,6 +17,7 @@ class PlayerFullscreenVisuals(
     val appearance: FullscreenAppearance, val slots: FullscreenChromeSlots,
     val danmakuOn: Boolean, val backgroundPlay: Boolean,
     val chapterProgressAlwaysVisible: Boolean = true,
+    val portraitUiOpacity: Float = 1f,
     val onChapterProgressAlwaysVisibleChanged: (Boolean) -> Unit = {},
     val chapterSheetMaxHeight: androidx.compose.ui.unit.Dp? = null,
     val viewerVip: Boolean = false,

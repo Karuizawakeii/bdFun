@@ -111,6 +111,7 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("autoCheckUpdate", true, false, { it.autoCheckUpdate }, { s, v -> s.autoCheckUpdate = v }),
             SettingCase("launchPortraitFeed", false, true, { it.launchPortraitFeed }, { s, v -> s.launchPortraitFeed = v }),
             SettingCase("portraitModeDisabled", false, true, { it.portraitModeDisabled }, { s, v -> s.portraitModeDisabled = v }),
+            SettingCase("portraitUiOpacity", 1f, 0.4f, { it.portraitUiOpacity }, { s, v -> s.portraitUiOpacity = v }),
             SettingCase("onboardingAcked", false, true, { it.onboardingAcked }, { s, v -> s.onboardingAcked = v }),
             SettingCase("termsAckedVersion", "", "saved-value", { it.termsAckedVersion }, { s, v -> s.termsAckedVersion = v }),
             SettingCase("lastSeenVersion", "", "saved-value", { it.lastSeenVersion }, { s, v -> s.lastSeenVersion = v }),

@@ -167,6 +167,8 @@ interface GeneralSettings {
      * 视频详情的「竖屏模式进入通道」强制关闭且置灰。
      */
     var portraitModeDisabled: Boolean
+    /** 竖屏模式下播放器控件 UI 的透明度，范围 0..1。 */
+    var portraitUiOpacity: Float
     var onboardingAcked: Boolean
     var termsAckedVersion: String
     var lastSeenVersion: String

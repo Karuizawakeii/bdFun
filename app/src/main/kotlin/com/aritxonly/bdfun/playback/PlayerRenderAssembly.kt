@@ -73,6 +73,7 @@ internal fun rememberPlayerRenderPorts(
         fullscreenVisuals = {
             PlayerFullscreenVisuals(fullscreenChrome.appearance, fullscreenChrome.slots, settings.danmakuOn, settings.backgroundPlay,
                 chapterProgressAlwaysVisible = settings.chapterProgressAlwaysVisible,
+                portraitUiOpacity = settings.portraitUiOpacity,
                 onChapterProgressAlwaysVisibleChanged = { settings.chapterProgressAlwaysVisible = it },
                 chapterSheetMaxHeight = castMaxHeight,
                 viewerVip = viewer?.vip == true)

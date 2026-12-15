@@ -126,6 +126,7 @@ data class FullscreenPlaybackState(
     val options: FullscreenPlaybackOptions,
     val chapterProgress: FullscreenChapterProgress = FullscreenChapterProgress(),
     val qualityMenu: List<com.aritxonly.bdfun.core.domain.PlaybackQualityOption> = emptyList(),
+    val portraitUiOpacity: Float = 1f,
 ) {
     val playing get() = transport.playing
     val positionMs get() = transport.positionMs
@@ -213,6 +214,7 @@ class FullscreenActions(
     val onMirrorChanged get() = preferences.onMirrorChanged
     val onResizeModeChanged get() = preferences.onResizeModeChanged
     val onColorAssistChanged get() = preferences.onColorAssistChanged
+    val onPortraitUiOpacityChanged get() = preferences.onPortraitUiOpacityChanged
     val onSleepAtChanged get() = preferences.onSleepAtChanged
     val onBackgroundPlayChanged get() = preferences.onBackgroundPlayChanged
     val onSeekRelative get() = playback.onSeekRelative
@@ -257,6 +259,7 @@ data class FullscreenPreferenceActions(
     val onMirrorChanged: (Boolean) -> Unit,
     val onResizeModeChanged: (Int) -> Unit,
     val onColorAssistChanged: (Int) -> Unit,
+    val onPortraitUiOpacityChanged: (Float) -> Unit = {},
     val onSleepAtChanged: (Long) -> Unit,
     val onBackgroundPlayChanged: (Boolean) -> Unit,
 )

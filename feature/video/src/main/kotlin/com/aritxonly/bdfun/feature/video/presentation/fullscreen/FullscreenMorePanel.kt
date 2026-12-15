@@ -121,5 +121,10 @@ private fun FullscreenMoreSettings(playback: FullscreenPlaybackState, actions: F
         ) {
             actions.onColorAssistChanged((playback.colorAssist + 1) % 3)
         }
+        MorePortraitOpacityRow(
+            opacity = playback.portraitUiOpacity,
+            accentColor = accentColor,
+            onValueChange = actions.onPortraitUiOpacityChanged,
+        )
     }
 }

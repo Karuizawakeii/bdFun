@@ -31,6 +31,8 @@ internal class GeneralSettingsStateHolder(
 
     private val portraitModeDisabledState = stateCell("portraitModeDisabledState", prefs.getBoolean("portrait_mode_disabled", false))
 
+    private val portraitUiOpacityState = stateCell("portraitUiOpacityState", prefs.getFloat("portrait_ui_opacity", 1f))
+
     private val termsAckedVersionState = stateCell("termsAckedVersionState",
         prefs.getString("terms_acked_version", "").orEmpty(),
     )
@@ -127,6 +129,13 @@ internal class GeneralSettingsStateHolder(
         set(value) {
             portraitModeDisabledState.value = value
             prefs.edit().putBoolean("portrait_mode_disabled", value).apply()
+        }
+
+    override var portraitUiOpacity: Float
+        get() = portraitUiOpacityState.value.coerceIn(0f, 1f)
+        set(value) {
+            portraitUiOpacityState.value = value.coerceIn(0f, 1f)
+            persistFloatEventually("portrait_ui_opacity", portraitUiOpacityState.value)
         }
 
     /** 新版开始页是否已经看过；装了这个版本的所有人都先看一次。 */

@@ -73,7 +73,9 @@ fun FullscreenPlayerChrome(
                     if (!sheetOpen && panel == FullscreenPanel.None) 1f else 0f,
                     tween(160), label = "portraitControls",
                 )
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = visibility.value }) {
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    alpha = visibility.value * playback.portraitUiOpacity.coerceIn(0f, 1f)
+                }) {
                     PortraitChrome(info, playback, actions, onPanelChanged, scrub, appearance, slots, mode)
                 }
                 if (mode.detailTab != null) {

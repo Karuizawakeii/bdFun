@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.shapes.Capsule
+import kotlin.math.roundToInt
 
 @Composable
 internal fun MoreIconSwitchRow(
@@ -68,6 +69,38 @@ internal fun MoreIconChoiceRow(
         Text(value, color = Color.White.copy(alpha = 0.58f), fontSize = 13.sp)
         Spacer(Modifier.width(4.dp))
         ChevronRightGlyph()
+    }
+}
+
+@Composable
+internal fun MorePortraitOpacityRow(opacity: Float, accentColor: Color, onValueChange: (Float) -> Unit) {
+    val value = opacity.coerceIn(0f, 1f)
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) { OpacityGlyph() }
+            Spacer(Modifier.width(12.dp))
+            Text("界面控件透明度", color = Color.White, fontSize = 15.sp)
+            Spacer(Modifier.weight(1f))
+            Text("${(value * 100).roundToInt()}%", color = Color.White.copy(alpha = 0.58f), fontSize = 13.sp)
+        }
+        FullscreenSeekBar(
+            positionMs = (value * 100).roundToInt().toLong(),
+            durationMs = 100L,
+            onSeek = { onValueChange((it / 100f).coerceIn(0f, 1f)) },
+            modifier = Modifier.fillMaxWidth().padding(start = 36.dp, end = 4.dp),
+            accentColor = accentColor,
+            scrub = FullscreenScrubActions(
+                onScrubStart = {},
+                onScrubEnd = {},
+                onScrubLook = {},
+                onScrubPreview = { ms ->
+                    if (ms >= 0L) onValueChange((ms / 100f).coerceIn(0f, 1f))
+                },
+            ),
+        )
     }
 }
 

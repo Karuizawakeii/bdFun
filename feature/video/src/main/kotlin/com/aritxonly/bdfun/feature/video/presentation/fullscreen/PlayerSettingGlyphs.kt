@@ -40,6 +40,11 @@ internal fun ColorAssistGlyph(tint: Color = Color.White) {
 }
 
 @Composable
+internal fun OpacityGlyph(tint: Color = Color.White) {
+    AppGlyph(teakIcons.Tune, tint, size = 22.dp)
+}
+
+@Composable
 fun SpeedGlyph(tint: Color = Color.White) {
     AppGlyph(teakIcons.drawables.Gauge, tint, size = 22.dp)
 }

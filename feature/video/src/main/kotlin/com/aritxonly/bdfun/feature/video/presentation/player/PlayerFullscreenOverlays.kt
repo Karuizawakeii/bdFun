@@ -170,6 +170,7 @@ private fun fullscreenPlaybackProjection(
     val fsScrubbing by ui.fsScrubbing
     return FullscreenPlaybackState(
         qualityMenu = qualityMenu,
+        portraitUiOpacity = settings.portraitUiOpacity,
         chapterProgress = FullscreenChapterProgress(settings.chapterProgressAlwaysVisible, settings.onChapterProgressAlwaysVisibleChanged),
         transport = FullscreenTransport(
             playing = playing,

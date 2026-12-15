@@ -205,6 +205,8 @@ internal class VideoFullscreenActionBindings(
         if (dolbyVision()) context.showToast("杜比视界播放时暂不支持色觉辅助") else fsColorAssist = it
     }
 
+    private val onPortraitUiOpacityChanged: (Float) -> Unit = { settings.portraitUiOpacity = it }
+
     private val onSleepAtChanged: (Long) -> Unit = { fsSleepAt = it }
 
     private val onBackgroundPlayChanged: (Boolean) -> Unit = { enabled ->
@@ -256,6 +258,7 @@ internal class VideoFullscreenActionBindings(
             onMirrorChanged = onMirrorChanged,
             onResizeModeChanged = onResizeModeChanged,
             onColorAssistChanged = onColorAssistChanged,
+            onPortraitUiOpacityChanged = onPortraitUiOpacityChanged,
             onSleepAtChanged = onSleepAtChanged,
             onBackgroundPlayChanged = onBackgroundPlayChanged,
         ),
