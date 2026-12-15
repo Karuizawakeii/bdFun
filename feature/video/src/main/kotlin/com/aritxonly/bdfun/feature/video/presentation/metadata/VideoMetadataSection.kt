@@ -76,7 +76,12 @@ fun VideoMetadataSection(
         }
         return
     }
-    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Column(
+        modifier = Modifier
+            // 元信息文字密集，滚动到标签栏玻璃下面时复用整块合成结果。
+            .reuseMediaCardLayer(maxPixels = 1_500_000f)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
         VideoMetadataAuthor(content, interaction, actions, appearance, slots)
         Spacer(Modifier.height(10.dp))
         VideoMetadataTitle(content)
