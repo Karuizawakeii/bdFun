@@ -19,6 +19,8 @@ internal class DiscRuntime(
     val ui: DiscPresentationStateHolder, val scope: kotlinx.coroutines.CoroutineScope,
     val context: android.content.Context, val oneTake: OneTakeAnchor, val coverPx: Int,
     val geometry: DiscGestureGeometry, val session: DiscPlaybackState,
+    val coverFraction: Float = 0.60f,
+    val showGrooves: Boolean = true,
     val openOriginal: () -> Unit,
 )
 internal data class DiscMotion(val dragX: Float, val dragY: Float, val exitProgress: Float)
