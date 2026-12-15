@@ -278,6 +278,7 @@ class MediaPlaybackSession(
         val notification = runCatching { buildStateNotification(playing) }.getOrNull() ?: return
         runCatching {
             notificationExecutor.execute {
+                if (released) return@execute
                 runCatching { manager.notify(PlaybackNotificationArbiter.NOTIFICATION_ID, notification) }
             }
         }
