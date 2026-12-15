@@ -1085,3 +1085,15 @@ bdFun 通用图标使用 `TeakIcons.*`，已有的 `AdaptiveTeakUIIcons.current`
 - 我的页板块顺序由 MineLayoutStateHolder 管理，按稳定键保存到 mine_layout 的 section_order。常用功能常显，可与四个可选板块一起排序。隐藏时保留位置，手机和宽屏共用过滤后的顺序。
 - 捐赠页的支付方式与直播分类复用 TeakSlidingChipRow 的 elasticTravel 模式，由组件在各胶囊内裁剪指示器。捐赠页单独按翻页进度插值微信绿和支付宝蓝。
 - 组件库固定版本通过 tools/setup-adaptive-teakui.py 应用 selected-chip-drag.patch。仅从当前选中胶囊起手能拖动指示器，其余位置留给整行滚动。升级依赖时复核上游是否已包含此改动。
+
+### 2026-12-14 同屏玻璃与原始图层共享
+
+手工分区检查点为 f2040ad7。同屏实验通过 tools/setup-adaptive-teakui.py 把 gradle/adaptive-teakui/glass 和 shared-glass.patch 应用到固定组件库。每个 TeakContentTheme 按 LayerBackdrop、图形上下文和控件源坐标自动分区。相邻的折射玻璃与渐进顶栏可共用原分辨率的正文图层，保留各自的调色、模糊、折射、轮廓和交互。禁止把玻璃自身录回正文。独立来源、越界、复杂变换和孤立控件保留原路径。回归时跑 :adaptive-teakui:components:testDebugUnitTest，检查回顶、搜索、转场和同一签名包 Perfetto。log.tag.BdFunGlassBands=VERBOSE 切回首页手工分区，BdFunGlassLegacy=VERBOSE 切回原始逐控件路径，恢复原值并重启后自动采样。
+
+### 2026-12-14 推荐页小卡绘制复用
+
+仅对 Hyper 风格、HyperOS 4 布局且高级模糊开启的推荐网格试用小卡离屏层。让正文和玻璃共用同一张卡片的合成结果，避免滚动平移时反复提交文字、圆角和封面。保留卡片锚点、点击与菜单，内容变化仍由 Compose 更新，不缓存 Bitmap。大卡自动播放和其他页面不接入。log.tag.BdFunGlassRaw=VERBOSE 后重启可单独回退到 b7409e6b 的自动分区，手工和原始路径同样禁用小卡离屏层。复测时检查图形内存、提交耗时、帧截止与 CPU 频率，不用锁频或降帧换取分数。
+
+### 2026-12-15 静态媒体卡片复用
+
+推荐小卡检查点为 a7e69d91。Hyper 风格、HyperOS 4 布局开启高级模糊时，视频小卡、横排视频结果、直播及番剧等静态媒体列表项在组件内使用 Modifier.reuseMediaCardLayer。调用页面不要再包第二层，转场、菜单、粒子锚点保留原位。单卡最多 524288 像素，超过预算回到 Auto。内嵌播放和下载中的进度行不走离屏复用。回归要覆盖图片更新、长按菜单、批量选择、动态播放切换和滚动，单独核对 GPU 内存。BdFunGlassRaw、BdFunGlassBands、BdFunGlassLegacy 对照时均关闭卡片复用。
