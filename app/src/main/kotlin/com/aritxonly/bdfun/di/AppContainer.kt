@@ -83,8 +83,7 @@ internal class AppContainer(
     val networkBandwidthSource = com.aritxonly.bdfun.infra.playback.AndroidNetworkBandwidthSource(context)
     val automaticVideoQuality = AutomaticVideoQualitySelector(networkBandwidthSource, networkBandwidthSource)
     val playbackProgress: PlaybackProgressRepository = com.aritxonly.bdfun.infra.storage.AndroidPlaybackProgressRepository(context)
-    val playbackTrackingRepository =
-        com.aritxonly.bdfun.infra.bili.BiliPlaybackTrackingRepository(api) { settings.sponsorServer }
+    val playbackTrackingRepository = com.aritxonly.bdfun.infra.bili.BiliPlaybackTrackingRepository(api) { settings.sponsorServer }
     val videoEntryRepository: VideoEntryRepository = com.aritxonly.bdfun.infra.bili.BiliVideoEntryRepository(api::view, api::viewByAid)
     internal val portraitPreloader = PortraitPreloader(context?.applicationContext, api, automaticVideoQuality)
     val videoRepository: VideoRepository = portraitPreloader.repository()

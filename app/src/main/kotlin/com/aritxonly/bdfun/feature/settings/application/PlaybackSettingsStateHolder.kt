@@ -36,7 +36,6 @@ internal class PlaybackSettingsStateHolder(
     private val immersiveStatusState = stateCell("immersiveStatusState", prefs.getBoolean("immersive_status", false))
     private val decoderState = stateCell("decoderState", prefs.getInt("decoder_mode", 0))
     private val codecPreferenceState = stateCell("codecPreferenceState", prefs.getString("codec_preference", "auto") ?: "auto")
-
     // 默认用「原地址」：自动测速要下载多个节点的 1MB 样本，不能作为默认行为。
     private val cdnServiceState = stateCell("cdnServiceState",
         prefs.getString("cdn_service", BASE_CDN_ID) ?: BASE_CDN_ID,
@@ -111,11 +110,9 @@ internal class PlaybackSettingsStateHolder(
             prefs.edit().putBoolean("chapter_progress_always_visible", value).apply()
         }
     private val sponsorSkipModeState = stateCell("sponsorSkipModeState", prefs.getInt("sponsor_skip_mode", 1))
-    private val sponsorServerState = stateCell("sponsorServerState", prefs.getString("sponsor_server", "").orEmpty())
+    private val sponsorServerSetting = SponsorServerSetting(prefs,
+        stateCell("sponsorServerState", prefs.getString("sponsor_server", "").orEmpty()))
     private val btLatencyMsState = stateCell("btLatencyMsState", prefs.getInt("bt_latency_ms", 100))
-
-    /** 「我的」页底部「我的评论与弹幕」入口是否显示（默认显示）。 */
-
     override var qualityPreference: Int by qualitySettings.legacy
     override var wifiQualityPreference: Int by qualitySettings.wifi
     override var cellularQualityPreference: Int by qualitySettings.cellular
@@ -361,12 +358,7 @@ internal class PlaybackSettingsStateHolder(
             prefs.edit().putInt("sponsor_skip_mode", sponsorSkipModeState.value).apply()
         }
 
-    override var sponsorServer: String
-        get() = sponsorServerState.value
-        set(value) {
-            sponsorServerState.value = value.trim()
-            prefs.edit().putString("sponsor_server", sponsorServerState.value).apply()
-        }
+    override var sponsorServer: String by sponsorServerSetting
 
     override var bluetoothLatencyMs: Int
         get() = btLatencyMsState.value
