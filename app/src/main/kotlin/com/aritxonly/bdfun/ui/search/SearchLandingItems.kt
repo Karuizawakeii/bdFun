@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
+import com.aritxonly.teakui.icons.AppGlyph
 import com.aritxonly.teakui.chrome.TeakListDivider
 import com.aritxonly.teakui.theme.TeakUiStyle
 
@@ -48,7 +50,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.searchSuggestionItem
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .clickable(interactionSource = null, indication = null) { onPickKeyword(word) }
-                            .padding(vertical = 12.dp, horizontal = 2.dp),
+                            .padding(vertical = 8.dp, horizontal = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         SearchSuggestGlyph()
@@ -59,7 +61,10 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.searchSuggestionItem
                             fontSize = 13.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
+                        Spacer(Modifier.width(8.dp))
+                        AppGlyph(teakIcons.ArrowRight, colors.onBackgroundVariant, size = 14.dp)
                     }
                     if (index < suggestions.lastIndex) {
                         TeakListDivider(Modifier.fillMaxWidth(), horizontalInset = 4.dp)
