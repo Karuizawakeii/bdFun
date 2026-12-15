@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.ui
 
 import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.teakui.chrome.TeakListDivider
 import com.aritxonly.teakui.theme.TeakUiStyle
 
 import androidx.compose.animation.animateContentSize
@@ -41,7 +42,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.searchSuggestionItem
                     .background(colors.surfaceContainer)
                     .padding(horizontal = if (classic) 16.dp else 14.dp, vertical = 4.dp),
             ) {
-                suggestions.forEach { word ->
+                suggestions.forEachIndexed { index, word ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -59,6 +60,9 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.searchSuggestionItem
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                    if (index < suggestions.lastIndex) {
+                        TeakListDivider(Modifier.fillMaxWidth(), horizontalInset = 4.dp)
                     }
                 }
             }

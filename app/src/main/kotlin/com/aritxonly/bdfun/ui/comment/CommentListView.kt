@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.data.CommentItem
+import com.aritxonly.teakui.chrome.TeakListDivider
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.getValue
@@ -133,7 +134,15 @@ internal fun CommentListView(
                     val placement = if (com.aritxonly.teakui.chrome.TeakMotion.enabled) {
                         Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                     } else Modifier
-                    Box(placement) { CommentListCard(index, comments.lastIndex, item, state, actions, layout.flatList) }
+                    Column(placement) {
+                        CommentListCard(index, comments.lastIndex, item, state, actions, layout.flatList)
+                        if (layout.flatList && index < comments.lastIndex) {
+                            TeakListDivider(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalInset = 12.dp,
+                            )
+                        }
+                    }
                 }
 
                 commentListFooter(state, showLoading, colors.onBackgroundVariant)
