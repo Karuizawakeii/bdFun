@@ -978,7 +978,7 @@ D
 
 - 首页大卡自动播放：大卡（`home_card_style=1`）下新增「大卡自动播放」（`home_large_auto_play`，默认关闭）与「大卡自动播放清晰度」（`home_large_auto_play_quality`，480P/720P/1080P，最高 1080P）；自动播放只在 `home_card_style=1` 时出现，画质再叠 `&&home_large_auto_play`，自动播放关闭就不显示；静音开关 `home_large_auto_play_muted`（默认静音）只在卡片喇叭按钮里切换，和动态页 `dynamic_auto_play_muted` 同一套做法、不占设置行。三项都属于 `AppearanceSettings`（挨着 `homeCardStyle`），不要再塞进已经接近 400 行的 `PlaybackSettingsStateHolder`。
 - 选择逻辑参考动态页：滚动停稳 2s，选视口中心最近的视频；滚动中/切页/搜索/被「不感兴趣」/离开首页都立刻清空。状态在 `HomeLargeCardAutoPlayEffect` + `HomePresentationStateHolder.autoPlayId`，卡片用 `derivedStateOf` 只订阅“我是否在播”，不要每项直接读 id 导致整格重组。内嵌画面走 app 的 `InlineVideoPlayer(quality=...)`，`AppContainer.inlineVideoStateHolder(bvid, quality)` 显式传画质，动态页不传时仍用 `dynamic_auto_play_quality`。
-- 大卡列数：`core:domain/HomeCardGridPolicy`。大型设备（sw≥840dp）横屏 4 列、中型（sw≥600）横屏 2 列；竖屏与手机（含手机横屏）1 列。设备大小只看 `smallestWidthDp`，不能用旋转后的窗口宽度。
+- 大卡列数：`core:domain/HomeCardGridPolicy`。大型设备（sw≥720dp）横屏 4 列、中型（sw≥600）横屏 2 列；竖屏与手机（含手机横屏）1 列。设备大小只看 `smallestWidthDp`，不能用旋转后的窗口宽度。10~11 寸平板（如 sw777dp）属于大设备，不要按 840dp 才判大。
 - 哔哩哔哩/经典布局竖屏首页顶栏是 104dp（分段条另起一行），渐进模糊会跟着拉长，比 HyperOS 4 多糊一截。`ProgressiveTopBarMaterial` 新增 `materialContentHeightLimit`：只限制**背景**材质高度（按 64dp 单行 + 状态栏），前景仍按完整 104dp 测量，分段条不会被裁。`MainHomeChrome` 通过 `homeBarMaterialHeightLimit` 传这个上限。
 - 视频页 sheet 最高点贴播放器下沿：`rememberVideoSheetMaxHeight` 改为 `窗口高度 - 播放器底边`（去掉 32dp 预留），并新增纯函数 `resolveVideoSheetMaxHeight` 与单测。`MiuixBottomSheet` 的 `maxBodyHeight` 现在就是实际高度上限（`resolveSheetBodyHeight`），**不能**再和 MEDIUM 的 600dp 自然高度取小，否则面板永远够不到播放器底部；分P 仍用 `min(内容高度, 上限)` 保持内容适配。短窗下限 200dp。
 - 沉浸状态栏下视频页「按热度」被 tab 挡住：沉浸时播放器窗口会隐藏状态栏，`WindowInsets.statusBars` 补位为 0；评论区不能再按 `statusBarTop` 反算 `topInset`。`VideoDetailContentPager` 现在沉浸态 `listStatusInset = 0.dp`，非沉浸保持原公式不变（不要动没开沉浸的页面）。

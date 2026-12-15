@@ -25,4 +25,10 @@ class MediaCardLayerTest {
         assertFalse(fitsMediaCardLayer(Float.NaN, 570f))
         assertFalse(fitsMediaCardLayer(554f, Float.POSITIVE_INFINITY))
     }
+
+    @Test fun sceneCanUseALargerBudgetWithoutChangingTheDefault() {
+        assertTrue(fitsMediaCardLayer(1170f, 800f, 1_500_000f))
+        assertFalse(fitsMediaCardLayer(1170f, 1300f, 1_500_000f))
+        assertFalse(fitsMediaCardLayer(1170f, 800f))
+    }
 }
