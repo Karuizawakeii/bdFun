@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.core.model.video.VideoDetail
 import com.aritxonly.bdfun.core.model.video.VideoItem
@@ -20,7 +21,7 @@ import com.aritxonly.teakui.icons.teakBackIcon
 @Composable
 fun PortraitPreview(
     item: VideoItem, fallback: VideoDetail?, appearance: FullscreenAppearance,
-    slots: FullscreenChromeSlots, danmakuEnabled: Boolean,
+    slots: FullscreenChromeSlots, danmakuEnabled: Boolean, controlsOpacity: Float = 1f,
 ) {
     val mode = LocalPortraitMode.current
     val pending = mode?.prepared?.get(item.bvid)
@@ -35,6 +36,7 @@ fun PortraitPreview(
         folders = emptyList(), folderIds = emptySet(), loggedIn = false,
     )
     Box(Modifier.fillMaxSize().fullscreenPlayerShade(true, FullscreenPanel.None, { 1f }, { 0f })) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = controlsOpacity.coerceIn(0f, 1f) }) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             PlayerIconButton({}, 44.dp) { AppGlyph(teakBackIcon(), Color.White, size = 22.dp) }
             val viewers = meta?.onlineText.orEmpty().ifBlank {
@@ -70,6 +72,7 @@ fun PortraitPreview(
                 Box(Modifier.fillMaxWidth().height(2.dp).background(Color.DarkGray))
             }
             PortraitToolbar(danmakuEnabled, null, {}, appearance)
+        }
         }
     }
 }

@@ -200,7 +200,7 @@ private fun PortraitPage(
                 TeakBareTheme(settings) { _, _ ->
                     val chrome = rememberFullscreenChromeAssembly()
                     PortraitPreview(item, previews[item.bvid], chrome.appearance, chrome.slots,
-                        settings.danmakuOn)
+                        settings.danmakuOn, settings.portraitUiOpacity)
                 }
             }
         }
