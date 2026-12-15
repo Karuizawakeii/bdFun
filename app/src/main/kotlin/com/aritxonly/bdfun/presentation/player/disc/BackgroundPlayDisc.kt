@@ -58,14 +58,12 @@ private fun rememberDiscRuntime(settings: SettingsBindings, dependencies: DiscDe
         DiscPlaybackState(snapshot.cover, snapshot.playback.playing)
     }
     val session by projection.collectAsState(initial)
-    // ColorOS / OriginOS 的唱片不要黑胶纹路，封面放大铺满唱片主体。
-    val compactDisc = LocalTeakThemeMode.current in setOf(ThemeMode.Color, ThemeMode.Origin)
-    val coverFraction = if (compactDisc) 0.70f else 0.60f
+    // ColorOS / OriginOS 的唱片不要黑胶纹路，封面略放大。
+    val coverFraction = discCoverFraction(LocalTeakThemeMode.current)
     val coverPx = with(density) { (size * coverFraction).roundToPx() }
     val geometry = remember(density) { density.discGestureGeometry() }
-    return remember(settings, dependencies, size, ui, scope, context, oneTake, coverPx, geometry, session, onOpenFallback, coverFraction, compactDisc) {
-        DiscRuntime(settings, dependencies, size, ui, scope, context, oneTake, coverPx, geometry, session,
-            coverFraction, !compactDisc) {
+    return remember(settings, dependencies, size, ui, scope, context, oneTake, coverPx, geometry, session, onOpenFallback) {
+        DiscRuntime(settings, dependencies, size, ui, scope, context, oneTake, coverPx, geometry, session) {
             val base = dependencies.playback.video
             if (base != null) {
                 val target = base.copy(
