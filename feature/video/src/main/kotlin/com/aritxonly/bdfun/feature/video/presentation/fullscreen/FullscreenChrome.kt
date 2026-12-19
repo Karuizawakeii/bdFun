@@ -69,12 +69,17 @@ fun FullscreenPlayerChrome(
                 .graphicsLayer { alpha = controlsOpacity() },
         ) {
             if (mode != null && mode.active) {
+                if (mode.uiHidden) {
+                    PortraitClearScreenButton(actions.onBack)
+                    return@Box
+                }
                 val visibility = androidx.compose.animation.core.animateFloatAsState(
                     if (!sheetOpen && panel == FullscreenPanel.None) 1f else 0f,
                     tween(160), label = "portraitControls",
                 )
                 Box(Modifier.fillMaxSize().graphicsLayer {
-                    alpha = visibility.value * playback.portraitUiOpacity.coerceIn(0f, 1f)
+                    // 清屏后恢复入口不能被「竖屏控件透明度」设置一起藏掉。
+                    alpha = visibility.value * if (mode.uiHidden) 1f else playback.portraitUiOpacity.coerceIn(0f, 1f)
                 }) {
                     PortraitChrome(info, playback, actions, onPanelChanged, scrub, appearance, slots, mode)
                 }

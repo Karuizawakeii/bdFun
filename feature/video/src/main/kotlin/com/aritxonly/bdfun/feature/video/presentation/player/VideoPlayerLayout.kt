@@ -34,6 +34,7 @@ fun VideoPlayerLayout(
     val bufferedMs by observed.bufferedMs
     val storyMode = LocalPortraitMode.current
     val story = fullscreen && storyMode?.active == true && !presentation.pictureInPicture
+    val clearScreen = story && storyMode?.uiHidden == true
     rememberStoryBoostActions(playback, ui, ports, storyMode, story)
     if (!story) BindRelatedWait(ui, actions.navigation)
     Box(
@@ -58,9 +59,6 @@ fun VideoPlayerLayout(
             autoSkip?.let { playback.seekTo(it.endMs) }
         }
 
-        // 新视频/分 P 首帧未出来时保持黑屏加载，不再先闪一下封面；
-        // 换 CDN 和清晰度仍由播放器保留上一帧。
-
         BindPlayerOverlayBackHandling(ui, fullscreen)
 
         val fsActions = ports.fullscreenActions
@@ -70,9 +68,10 @@ fun VideoPlayerLayout(
         }
         if (!story && !continuing && PlayerEndState(playback, observed, media, presentation, actions.navigation, ui, ports)) return@Box
 
-        PlayerStatusOverlays(ui, fullscreen, ports.picture.playIcon, ports.feedback.buffering)
-
-        PlayerZoomResetOverlay(ui, fullscreen)
+        if (!clearScreen) {
+            PlayerStatusOverlays(ui, fullscreen, ports.picture.playIcon, ports.feedback.buffering)
+            PlayerZoomResetOverlay(ui, fullscreen)
+        }
 
         androidx.compose.runtime.CompositionLocalProvider(LocalPortraitActions provides actions) {
             PlayerFullscreenOverlay(
@@ -83,21 +82,22 @@ fun VideoPlayerLayout(
 // 听视频会把视频轨关掉，整屏只剩一块听视频界面，没有能看的画面，锁按钮也没有意义。
         val audioOnly by ui.fsAudioOnly
         if (!story && !audioOnly) PlayerLockOverlay(ui, fullscreen, ports.page)
-        PlayerScrubOverlay(ui, fullscreen, positionMs, durationMs, bufferedMs,
-            presentation.fullscreenInfo.chapters, ports.picture.accentColor)
-        if (!audioOnly && !presentation.pictureInPicture) {
-            PlayerSeekFeedback(ui, fullscreen, durationMs, ports.feedback.seekThumbnail)
+        if (!clearScreen) {
+            PlayerScrubOverlay(ui, fullscreen, positionMs, durationMs, bufferedMs,
+                presentation.fullscreenInfo.chapters, ports.picture.accentColor)
+            if (!audioOnly && !presentation.pictureInPicture) {
+                PlayerSeekFeedback(ui, fullscreen, durationMs, ports.feedback.seekThumbnail)
+            }
+            PlayerSubtitleLayer(fullscreenInfo, fullscreen, ui, positionMs)
         }
 
-        PlayerSubtitleLayer(fullscreenInfo, fullscreen, ui, positionMs)
-
-        PlayerInlineControls(playback, observed, presentation, actions, fsActions, ui, ports)
-        PlayerInlineAudio(playback, observed, presentation, fsActions, ui, ports)
-
-        PlayerDanmakuInputOverlay(fullscreen, danmaku, ui, ports.danmakuComposer)
-
-        ports.inlineMore()
-        if (!presentation.pictureInPicture) ports.danmakuOverlays(this, danmakuVisible)
+        if (!clearScreen) {
+            PlayerInlineControls(playback, observed, presentation, actions, fsActions, ui, ports)
+            PlayerInlineAudio(playback, observed, presentation, fsActions, ui, ports)
+            PlayerDanmakuInputOverlay(fullscreen, danmaku, ui, ports.danmakuComposer)
+            ports.inlineMore()
+        }
+        if (!presentation.pictureInPicture && !clearScreen) ports.danmakuOverlays(this, danmakuVisible)
         if (!story) FullscreenRecommendations(media, presentation, actions.navigation, ui, ports)
     }
 }

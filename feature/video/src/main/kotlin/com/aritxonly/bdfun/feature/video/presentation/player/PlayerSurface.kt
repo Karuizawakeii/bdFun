@@ -46,6 +46,7 @@ fun PlayerSurface(
     val playing by remember(playback) { derivedStateOf { state.value.playing } }
     var playerViewRef by ui.playerViewRef
     val fullscreen = presentation.fullscreen
+    val clearScreen = fullscreen && !presentation.pictureInPicture && LocalPortraitMode.current?.uiHidden == true
     val danmaku = media.danmaku
     val boosting by ui.boosting
     val boostSpeed by ui.boostSpeed
@@ -77,10 +78,10 @@ fun PlayerSurface(
         }
 
 
-        if (fullscreen && !presentation.pictureInPicture && LocalPortraitMode.current?.active == true) {
+        if (fullscreen && !presentation.pictureInPicture && LocalPortraitMode.current?.active == true && !clearScreen) {
             PortraitVideoShade(ui)
         }
-        if (danmakuVisible) {
+        if (danmakuVisible && !clearScreen) {
             val hot = if (picture.hotDanmakuEnabled && !ui.fsAudioOnly.value) ui.danmakuHit.hotPresentation.value
                 else HotDanmakuPresentation()
             val bounds = if (LocalPortraitMode.current?.active == true) {
@@ -97,10 +98,10 @@ fun PlayerSurface(
             }
         }
 
-        if (!picture.chapterProgressAlwaysVisible || presentation.fullscreenInfo.chapters.isEmpty()) {
+        if (!clearScreen && (!picture.chapterProgressAlwaysVisible || presentation.fullscreenInfo.chapters.isEmpty())) {
             PlayerAlwaysProgress(ui, fullscreen, picture.progressBarMode, picture.accentColor)
         }
-        if (sponsor != null) {
+        if (sponsor != null && !clearScreen) {
             PlayerSponsorOverlay(sponsor, fullscreen, picture.accentColor) { segment ->
                 onSkip(segment)
             }

@@ -15,6 +15,13 @@ class PortraitMode(val bottomLift: Boolean, val search: () -> Unit) {
     var manualPause by mutableStateOf(false)
     var detailTab by mutableStateOf<Int?>(null)
     var active by mutableStateOf(false)
+    var clearScreen by mutableStateOf(false)
+        private set
+    val uiHidden: Boolean get() = active && clearScreen
+    fun toggleClearScreen() {
+        if (active) clearScreen = !clearScreen
+    }
+    fun resetClearScreen() { clearScreen = false }
     var bufferReady by mutableStateOf(false)
     var failedVideo by mutableStateOf<String?>(null)
     var consecutiveFailures = 0

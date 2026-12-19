@@ -52,55 +52,59 @@ internal class SharePanel {
 }
 
 @Composable
-internal fun rememberSharePanel(): SharePanel {
+internal fun rememberSharePanel(inheritPageTheme: Boolean = true): SharePanel {
     val panel = remember { SharePanel() }
-    ShareOverlay(panel)
+    val content = panel.content
+    if (content != null) {
+        if (inheritPageTheme) ShareOverlay(panel, content)
+        // 首页/空间的视频菜单在页面主题外创建处理器，只有这些根外入口需要独立主题。
+        else TeakBareTheme(AppGraph.settings) { _, _ -> ShareOverlay(panel, content) }
+    }
     return panel
 }
 
 @Composable
-private fun ShareOverlay(panel: SharePanel) {
-    val content = panel.content ?: return
-    TeakBareTheme(AppGraph.settings) { _, _ ->
-        val context = LocalContext.current
-        val owner = AppGraph.session.value?.mid ?: 0L
-        var friends by remember(content) { mutableStateOf(false) }
-        var closing by remember(content) { mutableStateOf(false) }
-        var pendingSystemShare by remember(content) { mutableStateOf(false) }
-        val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        MiuixBottomSheet(
-            show = !friends && !closing, title = "分享", maxBodyHeight = 174.dp + inset,
-            contentFadeHeight = 0.dp, onDismissRequest = { closing = true },
-            onDismissFinished = {
-                if (!friends && closing) {
-                    val launch = pendingSystemShare
-                    pendingSystemShare = false
-                    panel.close()
-                    if (launch) launchSystemShare(context, content.text)
-                }
-            },
-        ) { padding ->
-            val systemColor = when (LocalTeakThemeMode.current) {
-                ThemeMode.Color -> Color.Black
-                ThemeMode.Origin -> Color(0xFF3478F6)
-                else -> Color(0xFFFF831A)
+private fun ShareOverlay(panel: SharePanel, content: ShareContent) {
+    // 分享是当前页面的子浮层，必须继承调用处的主题（包括仅播放页深色和全屏评论覆盖）。
+    // 不能再套根主题：除了重置深浅色，还会改写宿主窗口底色、重复缩放字体和创建弹层宿主。
+    val context = LocalContext.current
+    val owner = AppGraph.session.value?.mid ?: 0L
+    var friends by remember(content) { mutableStateOf(false) }
+    var closing by remember(content) { mutableStateOf(false) }
+    var pendingSystemShare by remember(content) { mutableStateOf(false) }
+    val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    MiuixBottomSheet(
+        show = !friends && !closing, title = "分享", maxBodyHeight = 174.dp + inset,
+        contentFadeHeight = 0.dp, onDismissRequest = { closing = true },
+        onDismissFinished = {
+            if (!friends && closing) {
+                val launch = pendingSystemShare
+                pendingSystemShare = false
+                panel.close()
+                if (launch) launchSystemShare(context, content.text)
             }
-            Row(Modifier.fillMaxWidth().padding(padding), horizontalArrangement = Arrangement.SpaceEvenly) {
-                ShareOption("好友", MiuixIcons.Regular.Contacts, Color(0xFF24B96B)) {
-                    if (owner > 0) friends = true else context.showToast("请先登录")
-                }
-                ShareOption("系统", TeakIcons.Aperture, systemColor) {
-                    if (!closing && !friends) {
-                        pendingSystemShare = true
-                        closing = true
-                    }
+        },
+    ) { padding ->
+        val systemColor = when (LocalTeakThemeMode.current) {
+            ThemeMode.Color -> Color.Black
+            ThemeMode.Origin -> Color(0xFF3478F6)
+            else -> Color(0xFFFF831A)
+        }
+        Row(Modifier.fillMaxWidth().padding(padding), horizontalArrangement = Arrangement.SpaceEvenly) {
+            ShareOption("好友", MiuixIcons.Regular.Contacts, Color(0xFF24B96B)) {
+                if (owner > 0) friends = true else context.showToast("请先登录")
+            }
+            ShareOption("系统", TeakIcons.Aperture, systemColor) {
+                if (!closing && !friends) {
+                    pendingSystemShare = true
+                    closing = true
                 }
             }
         }
-        if (friends) key(AppGraph.session.identity) {
-            if (owner <= 0) LaunchedEffect(Unit) { panel.close() }
-            else FriendSheet(owner, content, panel::close)
-        }
+    }
+    if (friends) key(AppGraph.session.identity) {
+        if (owner <= 0) LaunchedEffect(Unit) { panel.close() }
+        else FriendSheet(owner, content, panel::close)
     }
 }
 

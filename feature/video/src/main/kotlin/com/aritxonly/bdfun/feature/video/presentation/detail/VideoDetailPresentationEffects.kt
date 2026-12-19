@@ -18,7 +18,10 @@ fun BindVideoFullscreenState(
     // 独占全屏状态共享给 Activity；横屏分栏保留 tab / 回复栏。
     val portrait = LocalPortraitMode.current
     LaunchedEffect(fullscreen) {
-        if (!fullscreen) portrait?.active = false
+        if (!fullscreen) {
+            portrait?.active = false
+            portrait?.resetClearScreen()
+        }
         publish(fullscreen)
     }
     // 独占全屏时收回投币 / 收藏弹层。

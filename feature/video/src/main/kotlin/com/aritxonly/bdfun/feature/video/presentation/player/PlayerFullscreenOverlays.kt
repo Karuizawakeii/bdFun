@@ -76,6 +76,7 @@ internal fun PlayerFullscreenOverlay(
             mode.bufferReady = bufferedMs - positionMs >= 2200L || (durationMs > 0 && bufferedMs >= durationMs - 250L)
         }
     }
+    // 竖屏全屏仍保留 chrome 容器承载右下角清屏恢复按钮；内部其余控件由 FullscreenChrome 隐藏。
     val chromeVisible = story || controlsVisible || fsAudioOnly
     val controlsAlpha = if (chromeVisible && !pictureInPicture) 1f else 0f
     if (fullscreen && !pictureInPicture) {
@@ -85,7 +86,7 @@ internal fun PlayerFullscreenOverlay(
         }
         val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
             android.content.res.Configuration.ORIENTATION_PORTRAIT
-        if (chrome.chapterProgressAlwaysVisible && fullscreenInfo.chapters.isNotEmpty()) {
+        if (mode?.uiHidden != true && chrome.chapterProgressAlwaysVisible && fullscreenInfo.chapters.isNotEmpty()) {
             PlayerChapterProgressOverlay(ui, fullscreenInfo, positionMs, durationMs, portrait, chromeVisible, fsActions.onSeek,
                 chrome.appearance.accentColor)
         }

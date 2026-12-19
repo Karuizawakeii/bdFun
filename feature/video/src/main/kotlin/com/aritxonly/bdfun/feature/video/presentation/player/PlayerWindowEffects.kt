@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.pm.ActivityInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
@@ -41,7 +42,8 @@ fun BindPlayerSystemBars(
     val activity = LocalContext.current as? Activity
     val tablet = isTabletDevice(LocalConfiguration.current.smallestScreenWidthDp)
     var inlineOrientation by ui.inlineOrientation
-    val story = LocalPortraitMode.current?.active == true
+    val portraitMode = LocalPortraitMode.current
+    val story = portraitMode?.active == true
     DisposableEffect(fullscreen, immersiveStatusBar, portraitVideo, tablet, story) {
         val window = activity?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
@@ -92,7 +94,15 @@ fun BindPlayerSystemBars(
             }
         }
     }
-
+    val clearScreen = portraitMode?.uiHidden == true
+    // 清屏只切换系统栏，不重新执行方向绑定，避免长按时触发一次退出/进入全屏。
+    LaunchedEffect(activity, fullscreen, story, clearScreen) {
+        if (fullscreen && story) activity?.window?.let { window ->
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            if (clearScreen) controller.hide(WindowInsetsCompat.Type.systemBars())
+            else controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
 }
 
 @Composable

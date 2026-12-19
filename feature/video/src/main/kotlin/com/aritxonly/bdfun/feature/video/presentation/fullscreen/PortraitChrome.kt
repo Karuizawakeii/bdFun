@@ -2,6 +2,7 @@ package com.aritxonly.bdfun.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +43,10 @@ internal fun BoxScope.PortraitChrome(
         },
         boost = mode.boostActions,
     ))
+    if (mode.uiHidden) {
+        PortraitClearScreenButton(actions.onBack)
+        return
+    }
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         PlayerIconButton(mode.directExit ?: actions.onBack, size = 44.dp) { AppGlyph(teakBackIcon(), Color.White, size = 22.dp) }
@@ -189,16 +194,31 @@ internal fun PortraitToolbar(
         PlayerIconButton({ panel(FullscreenPanel.Danmaku) }, size = 44.dp) {
             SlidersGlyph(icons.danmakuSettings)
         }
-        PortraitModeButton(toDetail = true, onClick = actions?.onBack ?: {})
+        PortraitModeButton(toDetail = true, onLongClick = LocalPortraitMode.current?.let { it::toggleClearScreen },
+            onClick = actions?.onBack ?: {})
     }
 }
 
 @Composable
-internal fun PortraitModeButton(toDetail: Boolean, onClick: () -> Unit) {
+@OptIn(ExperimentalLayoutApi::class)
+fun BoxScope.PortraitClearScreenButton(onBack: () -> Unit) {
+    val mode = LocalPortraitMode.current
+    // 保持与工具栏相同的触摸位置；不保留透明的输入框或互动按钮命中区。
+    Box(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+        .padding(bottom = (if (mode?.bottomLift == true)
+            com.aritxonly.teakui.chrome.TeakChromeDefaults.RaisedBottomBarExtra else 0.dp) + 4.dp, end = 8.dp)) {
+        PortraitModeButton(toDetail = true, onLongClick = mode?.let { it::toggleClearScreen }, onClick = onBack)
+    }
+}
+
+@Composable
+internal fun PortraitModeButton(toDetail: Boolean, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val label = if (toDetail) "详情页" else "竖屏"
     val icon = if (toDetail) MiuixIcons.Regular.ExpandLess else MiuixIcons.Basic.ArrowUpDown
     Box(Modifier.size(if (toDetail) 46.dp else 38.dp, if (toDetail) 44.dp else 30.dp)
-        .clickable(interactionSource = null, indication = null, onClick = onClick), contentAlignment = Alignment.Center) {
+        .combinedClickable(interactionSource = null, indication = null,
+            onLongClickLabel = if (LocalPortraitMode.current?.uiHidden == true) "恢复界面" else "一键清屏",
+            onLongClick = onLongClick, onClick = onClick), contentAlignment = Alignment.Center) {
         AppGlyph(icon, Color.White, size = if (toDetail) 24.dp else 18.dp, contentDescription = label)
         QualityBadge(label, Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = if (toDetail) 0.dp else (-4).dp).wrapContentWidth(unbounded = true))
     }

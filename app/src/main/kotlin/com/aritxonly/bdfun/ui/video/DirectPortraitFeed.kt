@@ -36,7 +36,7 @@ internal fun rememberDirectPortraitFeed(browsing: VideoBrowsingStateHolder, sett
         }, contentAlignment = Alignment.Center) {
             if (failed) Text("加载失败，上滑或点击重试", color = Color.White,
                 modifier = Modifier.clickable(interactionSource = null, indication = null) { failed = false }.padding(16.dp))
-            else TeakBareTheme(settings) { _, _ -> PageCenteredLoading() }
+            else TeakBareTheme(settings, playbackPage = true) { _, _ -> PageCenteredLoading() }
         }
     }
     return feed

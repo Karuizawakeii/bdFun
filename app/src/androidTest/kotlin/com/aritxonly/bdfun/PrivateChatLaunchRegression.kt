@@ -31,6 +31,7 @@ class PrivateChatLaunchRegression : Instrumentation() {
         if (suite == "origin-liquid") { AdaptiveShellRegression(this, "device").verifyLiquidChrome(); return }
         if (suite == "adaptive-icons") { AdaptiveShellRegression(this, "device").captureIcons(); return }
         if (suite == "message-navigation") { MessageNavigationRegression(this).run(); return }
+        if (suite == "share-theme") { ShareThemeRegression(this).run(); return }
         if (suite in setOf("adaptive-shell", "adaptive-interactions", "settings-material")) {
             AdaptiveShellRegression(this, material).run(
                 interactions = suite == "adaptive-interactions", settingsMaterial = suite == "settings-material",

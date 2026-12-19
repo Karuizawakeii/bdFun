@@ -89,14 +89,19 @@ internal fun PortraitVideoPager(
     CompositionLocalProvider(LocalPortraitMode provides mode) {
         VerticalPager(state = pager, modifier = Modifier.fillMaxSize(),
             pageNestedScrollConnection = remember { object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {} },
-            userScrollEnabled = active && mode.detailTab == null &&
+            userScrollEnabled = active && !mode.uiHidden && mode.detailTab == null &&
                 (!mode.blocked || mode.failedVideo == items.getOrNull(shown)?.bvid && mode.failedVideo != null),
             beyondViewportPageCount = if (active) 1 else 0,
         ) { index ->
             if (active && kotlin.math.abs(index - shown) > 1) return@VerticalPager
             if (active && index == items.size) {
-                Box(Modifier.fillMaxSize().background(Color.Black).clickable { retry++ }, contentAlignment = Alignment.Center) {
-                    Text(if (appendFailed) "加载失败，点击重试" else "正在加载…", color = Color.White)
+                Box(Modifier.fillMaxSize().background(Color.Black).clickable(enabled = !mode.uiHidden) { retry++ },
+                    contentAlignment = Alignment.Center) {
+                    if (mode.uiHidden) {
+                        PortraitClearScreenButton(onExit)
+                    } else {
+                        Text(if (appendFailed) "加载失败，点击重试" else "正在加载…", color = Color.White)
+                    }
                 }
             } else {
                 PortraitPage(items.getOrNull(index), mode, active, index == shown, video.bvid, settings, content)
@@ -197,7 +202,7 @@ private fun PortraitPage(
                 }
 
                 val previews by dependencies.portrait.preloader.previews.collectAsState()
-                TeakBareTheme(settings) { _, _ ->
+                TeakBareTheme(settings, playbackPage = true) { _, _ ->
                     val chrome = rememberFullscreenChromeAssembly()
                     PortraitPreview(item, previews[item.bvid], chrome.appearance, chrome.slots,
                         settings.danmakuOn, settings.portraitUiOpacity)

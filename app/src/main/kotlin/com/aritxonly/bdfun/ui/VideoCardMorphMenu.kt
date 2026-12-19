@@ -59,7 +59,8 @@ internal fun rememberVideoCardMorphMenuHandler(
 internal fun rememberVideoShareMorphItems(): (VideoItem) -> List<TeakMorphMenuItem> {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val panel = rememberSharePanel()
+    // MainActivity/SpaceActivity 在页面主题外创建此处理器；这里独立提供非播放页主题。
+    val panel = rememberSharePanel(inheritPageTheme = false)
     return remember(context, scope, panel) {
         { video ->
             listOf(
