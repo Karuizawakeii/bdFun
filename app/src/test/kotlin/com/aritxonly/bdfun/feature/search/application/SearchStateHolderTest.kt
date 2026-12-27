@@ -13,6 +13,8 @@ class SearchStateHolderTest {
     private fun video(id: String) = VideoItem(id, 1, id, "", "", "", 1, 0, 0, 10, 0)
     private val user = SearchUser(1, "用户", "", "")
     private class Fake : SearchRepository {
+        var live: suspend (String, Int) -> Outcome<List<com.aritxonly.bdfun.core.model.live.LiveCard>> = { _, _ -> Outcome.Success(emptyList()) }
+        override suspend fun liveRooms(keyword: String, page: Int) = live(keyword, page)
         var hotCalls = 0
         val popularCalls = mutableListOf<String>()
         var popular: suspend (String) -> Outcome<List<SearchUser>> = { Outcome.Success(emptyList()) }
@@ -37,6 +39,43 @@ class SearchStateHolderTest {
         }
         override suspend fun pgc(keyword: String, bangumi: Boolean, page: Int) =
             Outcome.Success(emptyList<com.aritxonly.bdfun.core.model.pgc.SearchPgcItem>())
+    }
+
+    @Test fun liveSearchRetriesAndPaginatesIndependently() = runBlocking {
+        val source = Fake()
+        val pages = mutableListOf<Int>()
+        var fail = true
+        source.live = { _, page ->
+            pages += page
+            if (fail) { fail = false; Outcome.Failure(AppError.Network("失败")) }
+            else Outcome.Success(if (page == 1) listOf(com.aritxonly.bdfun.core.model.live.LiveCard(1, "标题", "主播", "", "")) else emptyList())
+        }
+        val holder = SearchStateHolder(source, wait = {})
+        holder.search("直播", SearchFilterState())
+        assertTrue(pages.isEmpty())
+        holder.loadMoreLiveRooms()
+        assertEquals("失败", holder.state.value.live.error)
+        holder.loadMoreLiveRooms()
+        assertEquals(1, holder.state.value.live.rooms.size)
+        holder.loadMoreLiveRooms()
+        assertTrue(holder.state.value.live.paging.end)
+        assertEquals(listOf(1, 1, 2), pages)
+    }
+
+    @Test fun oldLiveResponseCannotReplaceNewSearch() = runBlocking {
+        val source = Fake()
+        val pending = CompletableDeferred<Outcome<List<com.aritxonly.bdfun.core.model.live.LiveCard>>>()
+        source.live = { word, _ -> if (word == "旧") pending.await() else Outcome.Success(
+            listOf(com.aritxonly.bdfun.core.model.live.LiveCard(2, "新", "主播", "", ""))) }
+        val holder = SearchStateHolder(source, wait = {})
+        holder.search("旧", SearchFilterState())
+        val old = launch { holder.loadMoreLiveRooms() }
+        yield()
+        holder.search("新", SearchFilterState())
+        holder.loadMoreLiveRooms()
+        pending.complete(Outcome.Success(listOf(com.aritxonly.bdfun.core.model.live.LiveCard(1, "旧", "主播", "", ""))))
+        old.join()
+        assertEquals(2L, holder.state.value.live.rooms.single().roomId)
     }
 
     @Test fun videoAndPopularResultsArePublishedTogether() = runBlocking {
@@ -227,19 +266,36 @@ class SearchStateHolderTest {
         assertTrue(times.isEmpty())
     }
 
-    @Test fun loadMoreAppendsTheNextPageAndStopsAtAShortPage() = runBlocking {
+    @Test fun loadMoreContinuesAfterAShortPageAndStopsOnEmpty() = runBlocking {
         val source = Fake()
         val firstPage = (1..SEARCH_PAGE_SIZE).map { video("a$it") }
         val secondPage = (1..3).map { video("b$it") }
-        source.videos = { if (it.page == 1) Outcome.Success(firstPage) else Outcome.Success(secondPage) }
+        source.videos = { Outcome.Success(when (it.page) { 1 -> firstPage; 2 -> secondPage; else -> emptyList() }) }
         val holder = SearchStateHolder(source, wait = {})
         holder.search("word", SearchFilterState())
         assertFalse(holder.state.value.end)
         holder.loadMore()
         assertEquals(2, source.requests[1].page)
         assertEquals(SEARCH_PAGE_SIZE + 3, holder.state.value.results.size)
+        assertFalse(holder.state.value.end)
+        holder.loadMore()
+        assertEquals(3, source.requests.last().page)
         assertTrue(holder.state.value.end)
         assertFalse(holder.state.value.loadingMore)
+    }
+
+    @Test fun shortFirstPageStillRequestsTheNextPage() = runBlocking {
+        val source = Fake()
+        source.videos = { request -> Outcome.Success(when (request.page) {
+            1 -> listOf(video("first"))
+            2 -> listOf(video("second"))
+            else -> emptyList()
+        }) }
+        val holder = SearchStateHolder(source, wait = {})
+        holder.search("word", SearchFilterState())
+        assertFalse(holder.state.value.end)
+        holder.loadMore()
+        assertEquals(listOf("first", "second"), holder.state.value.results.map { it.bvid })
     }
 
     @Test fun loadMoreDoesNothingBeforeASearchOrAfterTheEnd() = runBlocking {
@@ -258,7 +314,7 @@ class SearchStateHolderTest {
         val first = (1..SEARCH_PAGE_SIZE).map { SearchUser(it.toLong(), "u$it", "", "") }
         val second = (1..3).map { SearchUser((SEARCH_PAGE_SIZE + it).toLong(), "v$it", "", "") }
         source.peoplePage = { _, page ->
-            Outcome.Success(if (page == 1) first else second)
+            Outcome.Success(when (page) { 1 -> first; 2 -> second; else -> emptyList() })
         }
         val holder = SearchStateHolder(source, wait = {})
         holder.search("word", SearchFilterState())
@@ -266,6 +322,8 @@ class SearchStateHolderTest {
         holder.loadMoreUsers()
         assertEquals(listOf(1, 2), source.userPages)
         assertEquals(SEARCH_PAGE_SIZE + 3, holder.state.value.users.size)
+        assertFalse(holder.state.value.userPaging.end)
+        holder.loadMoreUsers()
         assertTrue(holder.state.value.userPaging.end)
         assertFalse(holder.state.value.userPaging.loadingMore)
     }
@@ -280,7 +338,7 @@ class SearchStateHolderTest {
         holder.search("old", SearchFilterState())
         holder.search("new", SearchFilterState())
         holder.loadMore()
-        assertEquals(1, source.requests.last().page)
+        assertEquals(2, source.requests.last().page)
         assertEquals("new", source.requests.last().keyword)
         assertEquals(1, holder.state.value.results.size)
     }

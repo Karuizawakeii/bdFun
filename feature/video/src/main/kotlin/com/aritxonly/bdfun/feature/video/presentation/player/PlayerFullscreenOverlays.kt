@@ -49,6 +49,9 @@ internal fun PlayerFullscreenOverlay(
     ui: VideoPlayerUiStateHolder,
     fsActions: FullscreenActions,
     playing: Boolean, positionMs: Long, durationMs: Long, bufferedMs: Long, ports: PlayerRenderPorts,
+    chromeVisible: Boolean = rememberFullscreenChromeVisible(
+        presentation.fullscreen, ui.controlsVisible.value, LocalPortraitMode.current?.active == true, ui.fsAudioOnly.value,
+    ),
 ) {
     val PlayerUiState = ports.page
     val fullscreen = presentation.fullscreen
@@ -76,8 +79,6 @@ internal fun PlayerFullscreenOverlay(
             mode.bufferReady = bufferedMs - positionMs >= 2200L || (durationMs > 0 && bufferedMs >= durationMs - 250L)
         }
     }
-    // 竖屏全屏仍保留 chrome 容器承载右下角清屏恢复按钮；内部其余控件由 FullscreenChrome 隐藏。
-    val chromeVisible = story || controlsVisible || fsAudioOnly
     val controlsAlpha = if (chromeVisible && !pictureInPicture) 1f else 0f
     if (fullscreen && !pictureInPicture) {
         val chrome = ports.fullscreenVisuals()
@@ -87,10 +88,10 @@ internal fun PlayerFullscreenOverlay(
         val portrait = androidx.compose.ui.platform.LocalConfiguration.current.orientation ==
             android.content.res.Configuration.ORIENTATION_PORTRAIT
         if (mode?.uiHidden != true && chrome.chapterProgressAlwaysVisible && fullscreenInfo.chapters.isNotEmpty()) {
-            PlayerChapterProgressOverlay(ui, fullscreenInfo, positionMs, durationMs, portrait, chromeVisible, fsActions.onSeek,
-                chrome.appearance.accentColor)
+            PlayerChapterProgressOverlay(ui, fullscreenInfo, positionMs, durationMs, portrait, chromeVisible, fsActions.onSeek)
         }
         FullscreenPlayerChrome(
+            visibility = FullscreenChromeVisibility(scrubOnly = fsScrubbing, headerVisible = chromeVisible && !fsInputOpen),
             info = fullscreenInfo,
             playback = fullscreenPlaybackProjection(media, ui, playing, positionMs, durationMs, bufferedMs, chrome, qualities, story),
             actions = fsActions,
@@ -105,7 +106,6 @@ internal fun PlayerFullscreenOverlay(
                     val remaining = recommendationChromeOpacity(ui.recommendationDrawer.fraction)
                     alpha = if (fsInputOpen) 0f else controlsAlpha * remaining
                 },
-            scrubOnly = fsScrubbing,
             scrub = FullscreenScrubActions(
             onScrubStart = { fsScrubbing = true },
             onScrubEnd = {
@@ -129,10 +129,24 @@ internal fun PlayerFullscreenOverlay(
 }
 
 @Composable
+internal fun rememberFullscreenChromeVisible(
+    fullscreen: Boolean, controlsVisible: Boolean, story: Boolean, fsAudioOnly: Boolean,
+): Boolean {
+    // 进入全屏首帧 inline 的 controlsVisible 可能还是 true；等它被重置后再允许
+    // 全屏控件跟随手动点击显示，避免过渡第一帧把全屏控件闪出来。
+    var ready by androidx.compose.runtime.remember(fullscreen) {
+        androidx.compose.runtime.mutableStateOf(!fullscreen)
+    }
+    androidx.compose.runtime.LaunchedEffect(fullscreen, controlsVisible) {
+        if (fullscreen && (story || !controlsVisible)) ready = true
+    }
+    return story || (controlsVisible && ready) || fsAudioOnly
+}
+
+@Composable
 private fun PlayerChapterProgressOverlay(
     ui: VideoPlayerUiStateHolder, info: FullscreenPlayerInfo, positionMs: Long, durationMs: Long,
     portrait: Boolean, chromeVisible: Boolean, onSelect: (Long) -> Unit,
-    accentColor: Color,
 ) {
     val panelClosed = ui.fsPanel.value == FullscreenPanel.None
     val panelExiting = panelClosed && ui.fsPanelTransitionVisible.value && !ui.fsAudioOnly.value
@@ -143,7 +157,7 @@ private fun PlayerChapterProgressOverlay(
     } else EnterTransition.None
     Box(Modifier.fillMaxSize().zIndex(if (panelExiting) 9f else 12f).clipToBounds()) {
         AnimatedVisibility(visible, modifier = Modifier.align(Alignment.BottomCenter), enter = enter, exit = ExitTransition.None) {
-            AlwaysVisibleChapterProgress(info.chapters, positionMs, durationMs, Modifier, onSelect, accentColor)
+            AlwaysVisibleChapterProgress(info.chapters, positionMs, durationMs, Modifier, onSelect)
         }
     }
 }
@@ -204,7 +218,7 @@ private fun fullscreenPlaybackProjection(
 }
 
 @Composable
-internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen: Boolean, page: PlayerPageHost) {
+internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen: Boolean, page: PlayerPageHost, chromeVisible: Boolean) {
     val PlayerUiState = page
     var fsLocked by ui.fsLocked
     var fsLockHint by ui.fsLockHint
@@ -227,7 +241,7 @@ internal fun BoxScope.PlayerLockOverlay(ui: VideoPlayerUiStateHolder, fullscreen
         )
     }
     if (fullscreen && ((fsLocked && fsLockHint) ||
-            (!fsLocked && controlsVisible && fsPanel == FullscreenPanel.None && !ui.fsPanelTransitionVisible.value && !fsInputOpen))
+            (!fsLocked && chromeVisible && fsPanel == FullscreenPanel.None && !ui.fsPanelTransitionVisible.value && !fsInputOpen))
     ) {
         Box(
             modifier = Modifier
@@ -311,23 +325,33 @@ internal fun BoxScope.PlayerScrubOverlay(
 @Composable
 internal fun PlayerSubtitleLayer(
     fullscreenInfo: FullscreenPlayerInfo, fullscreen: Boolean,
-    ui: VideoPlayerUiStateHolder, positionMs: Long,
+    ui: VideoPlayerUiStateHolder, playback: com.aritxonly.bdfun.feature.video.presentation.VideoPlaybackPlatform,
+    playing: Boolean, positionMs: Long,
 ) {
     val fsAudioOnly by ui.fsAudioOnly
     val fsSubtitlesOn by ui.fsSubtitlesOn
     val fsPanel by ui.fsPanel
     val controlsVisible by ui.controlsVisible
-    // 字幕层：控件自动隐藏后仍然保留当前句
-    if (!fsAudioOnly && fsSubtitlesOn && fsPanel == FullscreenPanel.None &&
-        !fullscreenInfo.subtitleCues.isEmpty()
-    ) {
+    val visible = !fsAudioOnly && fsSubtitlesOn && fsPanel == FullscreenPanel.None &&
+        fullscreenInfo.subtitleCues.isNotEmpty()
+    val subtitleClock = androidx.compose.runtime.remember(playback) { androidx.compose.runtime.mutableLongStateOf(positionMs) }
+    androidx.compose.runtime.LaunchedEffect(playback, playing, visible, fullscreenInfo.subtitleCues) {
+        if (playing && visible) {
+            while (true) {
+                subtitleClock.longValue = playback.currentPositionMs()
+                kotlinx.coroutines.delay(100L)
+            }
+        }
+    }
+    if (visible) {
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.BottomCenter,
         ) {
             SubtitleOverlay(
+                fullscreen = fullscreen,
                 cues = fullscreenInfo.subtitleCues,
-                positionMs = positionMs,
+                positionMs = if (playing) subtitleClock.longValue else positionMs,
                 // 控件打开时字幕抬到进度条上方，控件收起时贴到底部。
                 bottomPadding = if (controlsVisible) {
                     if (fullscreen) 116.dp else 52.dp

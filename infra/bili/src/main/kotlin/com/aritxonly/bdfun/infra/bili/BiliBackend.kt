@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.infra.bili
 
+import com.aritxonly.bdfun.core.domain.SubtitlePage
 import com.aritxonly.bdfun.infra.bili.parseBiliDurationText
 import com.aritxonly.bdfun.infra.bili.parseBiliCountText
 import com.aritxonly.bdfun.infra.bili.cleanBiliHtml
@@ -28,19 +29,22 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     internal val api = BiliApiContext(context, debug, log, cdnResolver)
     val webSocketClient get() = api.webSocketClient
     val cookieJar get() = api.cookieJar
+    /** 列表预取过的横竖屏尺寸缓存；未命中返回 null。 */
+    fun cachedVideoDimension(bvid: String): VideoDimension? = api.cachedVideoDimension(bvid)
+    suspend fun videoDimension(bvid: String): VideoDimension? = api.fetchVideoDimension(bvid)
+    fun prefetchVideoDimensions(items: List<VideoItem>) = api.prefetchVideoDimensions(items)
     /** 播放器拉流用的 Cookie 头（直播 CDN 需要）。 */
     fun cookieHeader(): String = api.cookieJar.header()
     val isLoggedIn get() = api.isLoggedIn
     val mid get() = api.mid
     val csrf get() = api.csrf
-
     suspend fun liveRoomInfo(roomId: Long) = api.liveRoomInfo(roomId)
     suspend fun liveHotRoomId() = api.liveHotRoomId()
     suspend fun livePortraitBackground(roomId: Long) = api.livePortraitBackground(roomId)
     suspend fun liveQualities(roomId: Long) = api.liveQualities(roomId)
     suspend fun liveEmoticons(roomId: Long) = api.liveEmoticons(roomId)
     suspend fun liveDanmuInfo(roomId: Long) = api.liveDanmuInfo(roomId)
-    suspend fun livePlayUrl(roomId: Long, qn: Int = 10000) = api.livePlayUrl(roomId, qn)
+    suspend fun livePlayUrl(roomId: Long, qn: Int = 10000): com.aritxonly.bdfun.core.model.live.LiveStream? = api.livePlayUrl(roomId, qn)
     suspend fun sendLiveDanmaku(roomId: Long, text: String) = api.sendLiveDanmaku(roomId, text)
     // 直播页 / 番剧页（PiliPlus 同款接口）
     suspend fun liveHome(page: Int = 1) = api.liveHome(page)
@@ -104,7 +108,6 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun dislikeVideo(aid: Long, dislike: Boolean = true) = api.dislikeVideo(aid, dislike)
     suspend fun coinVideo(aid: Long, count: Int, alsoLike: Boolean) = api.coinVideo(aid, count, alsoLike)
     suspend fun triple(aid: Long) = api.triple(aid)
-    suspend fun favoriteFolderIds(aid: Long) = api.favoriteFolderIds(aid)
     suspend fun setFavorite(aid: Long, folderId: Long, add: Boolean) = api.setFavorite(aid, folderId, add)
     suspend fun removeFavoriteAll(aid: Long, folderIds: Collection<Long>) = api.removeFavoriteAll(aid, folderIds)
     suspend fun addWatchLater(aid: Long) = api.addWatchLater(aid)
@@ -118,7 +121,7 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun history() = api.history()
     suspend fun historyPage( maxCursor: Long, viewAtCursor: Long, businessCursor: String = "", ) = api.historyPage(maxCursor, viewAtCursor, businessCursor)
     suspend fun cloudResumePositionMs( aid: Long, cid: Long, durationSec: Int = 0, ) = api.cloudResumePositionMs(aid, cid, durationSec)
-    suspend fun reportHistory( aid: Long, cid: Long, progressSec: Long, ) = api.reportHistory(aid, cid, progressSec)
+    suspend fun reportHistory(report: com.aritxonly.bdfun.core.domain.PlaybackHistoryReport) = api.reportHistory(report)
     suspend fun enrichHistoryStats(items: List<HistoryItem>) = api.enrichHistoryStats(items)
     suspend fun watchLater() = api.watchLater()
     suspend fun favoriteFolders() = api.favoriteFolders()
@@ -130,7 +133,7 @@ open class BiliBackend(context: Context, debug: Boolean, log: (String, String) -
     suspend fun relationStat(mid: Long) = api.relationStat(mid)
     suspend fun userLikes(mid: Long) = api.userLikes(mid)
     suspend fun followings() = api.followings()
-    suspend fun subtitles(aid: Long, cid: Long) = api.subtitles(aid, cid)
+    suspend fun subtitles(page: SubtitlePage) = api.subtitles(page)
     suspend fun subtitleCues(url: String) = api.subtitleCues(url)
     suspend fun dynamicRedCount() = api.dynamicRedCount()
     suspend fun dynamicUpdateBaseline() = api.dynamicUpdateBaseline()

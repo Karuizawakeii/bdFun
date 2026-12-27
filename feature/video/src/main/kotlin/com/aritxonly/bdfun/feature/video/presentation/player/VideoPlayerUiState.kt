@@ -57,6 +57,7 @@ class VideoPlayerUiStateHolder(
     /** 常显进度条用的位置/总长：每秒采一次，只在绘制阶段读取，不触发播放器重组。 */
     val progressPositionMs = mutableLongStateOf(0L)
     val progressDurationMs = mutableLongStateOf(0L)
+    val waitingForPlay = mutableStateOf<String?>(null)
     val preparedMediaKey = mutableStateOf<String?>(null)
     /** 上一次起播用的画面地址：退出听视频后靠它判断要不要按当前档位重新 prepare。 */
     val preparedVideoUrl = mutableStateOf<String?>(null)
@@ -71,6 +72,8 @@ class VideoPlayerUiStateHolder(
     val dragBase = mutableFloatStateOf(0.5f)
     val seekPreviewMs = mutableLongStateOf(-1L)
     val seekBaseMs = mutableLongStateOf(0L)
+    internal var portraitEntry: Job? = null
+    internal val portraitFrame = mutableStateOf<android.graphics.Bitmap?>(null)
     val playerViewRef = mutableStateOf<VideoOutput?>(null)
     val mediaSession = mutableStateOf<ForegroundMediaSession?>(null)
     val lastFullscreenForControls = mutableStateOf(initialFullscreen)

@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.kyant.shapes.Capsule
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.aritxonly.bdfun.design.themedAccent
 import com.aritxonly.bdfun.core.model.video.VideoChapter
 
 @Composable
@@ -37,7 +38,7 @@ fun FullscreenSeekBar(
     externalLook: Float = 0f,
     scrub: FullscreenScrubActions = FullscreenScrubActions({}, {}, {}, {}),
     chapters: List<VideoChapter> = emptyList(),
-    accentColor: Color = Color(0xFFFB7299),
+    accentColor: Color = themedAccent(darkSurface = true),
 ) {
 
     val ui = remember { FullscreenSeekBarUiStateHolder() }
@@ -117,19 +118,21 @@ private fun FullscreenSeekTrack(
     accentColor: Color,
 ) {
     val thickness = if (thick) 4.dp else 2.5.dp
-    val seekPink = accentColor
     val bufferedRatio = if (durationMs > 0) {
         (bufferedMs.toFloat() / durationMs).coerceIn(shown, 1f)
     } else {
         0f
     }
-    if (chapters.isNotEmpty() && durationMs > 0L) {
-        ChapterProgressTrack(chapters, durationMs, shown, bufferedRatio, seekPink,
-            Modifier.fillMaxWidth().height(thickness))
-    } else {
-        Box(Modifier.fillMaxWidth().height(thickness).clip(Capsule()).background(Color.White.copy(alpha = 0.3f)))
-        Box(Modifier.width(w * bufferedRatio).height(thickness).clip(Capsule()).background(Color.White.copy(alpha = 0.52f)))
-        Box(Modifier.width(w * shown).height(thickness).clip(Capsule()).background(seekPink))
+    val segments = LocalSponsorSegments.current
+    Box(Modifier.fillMaxWidth().height(thickness).sponsorDots(segments) { durationMs }) {
+        if (chapters.isNotEmpty() && durationMs > 0L) {
+            ChapterProgressTrack(chapters, durationMs, shown, bufferedRatio, accentColor,
+                Modifier.fillMaxWidth().height(thickness))
+        } else {
+            Box(Modifier.fillMaxWidth().height(thickness).clip(Capsule()).background(Color.White.copy(alpha = 0.3f)))
+            Box(Modifier.width(w * bufferedRatio).height(thickness).clip(Capsule()).background(Color.White.copy(alpha = 0.52f)))
+            Box(Modifier.width(w * shown).height(thickness).clip(Capsule()).background(accentColor))
+        }
     }
     val thumbSize = 17.6.dp
     val activeLook = if (kotlin.math.abs(dragLook) > 0.01f) dragLook else externalLook

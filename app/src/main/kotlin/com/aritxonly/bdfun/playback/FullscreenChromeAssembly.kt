@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.design.themedAccent
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -9,7 +10,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import com.aritxonly.bdfun.infra.playback.AndroidDeviceStatus
 import com.aritxonly.bdfun.infra.playback.AndroidDeviceStatusSource
 
@@ -27,7 +28,7 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
     val icons = remember(glyphs) {
         FullscreenIconAssets(TeakIcon.PlayerPlay, TeakIcon.PlayerNext, TeakIcon.PlayerDanmakuOn,
             TeakIcon.PlayerDanmakuOff, TeakIcon.PlayerDanmakuSettings, glyphs.like(false), glyphs.like(true),
-            TeakIcon.Share)
+            TeakIcon.Share, TeakIcon.PlayerDanmakuCheck)
     }
     val slots = remember {
         FullscreenChromeSlots(
@@ -65,7 +66,7 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
                                 onBack = {},
                                 showCommentCount = false,
                                 layout = CommentScreenLayout(
-                                    bare = true, topInset = 6.dp, bottomPadding = 20.dp,
+                                    bare = true, insets = CommentScreenInsets(top = 6.dp, bottom = 20.dp),
                                     flatList = true,
                                     // 面板右侧贴着刘海/挖孔：默认的状态栏 padding 正好把首条评论让出来。
                                     immersiveStatusBar = false,
@@ -87,7 +88,7 @@ internal fun rememberFullscreenChromeAssembly(): FullscreenChromeAssembly {
             deviceStatus = { FullscreenDeviceStatusSlot(deviceStatusFlow) },
         )
     }
-    return FullscreenChromeAssembly(FullscreenAppearance(BrandPink, icons,
+    return FullscreenChromeAssembly(FullscreenAppearance(themedAccent(AppAccent, darkSurface = true), icons,
         settings.showFullscreenActions, settings.showViewerCount, settings.showFullscreenTime), slots)
 }
 

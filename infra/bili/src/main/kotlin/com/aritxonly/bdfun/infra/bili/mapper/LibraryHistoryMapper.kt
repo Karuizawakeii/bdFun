@@ -13,14 +13,17 @@ import org.json.JSONObject
 internal fun mapHistoryPage(data: JSONObject): HistoryPage {
     val items = data.optJSONArray("list").objects().mapNotNull { item ->
         val history = item.optJSONObject("history") ?: return@mapNotNull null
-        val bvid = history.s("bvid")
-        if (bvid.isBlank()) return@mapNotNull null
+        val epId = history.l("epid").coerceAtLeast(0)
+        val bvid = history.s("bvid").ifBlank {
+            if (epId == 0L) return@mapNotNull null
+            "ep$epId"
+        }
         val stat = item.optJSONObject("stat") ?: item.optJSONObject("videos")
         HistoryItem(
             bvid = bvid,
-            title = item.s("title"),
+            title = if (epId > 0) item.s("show_title").ifBlank { item.s("title") } else item.s("title"),
             cover = image(item.s("cover"), 420),
-            author = item.s("author_name"),
+            author = if (epId > 0) item.s("title") else item.s("author_name"),
             viewedAt = item.l("view_at"),
             progress = item.optInt("progress", 0),
             duration = item.optInt("duration", 0),
@@ -29,10 +32,13 @@ internal fun mapHistoryPage(data: JSONObject): HistoryPage {
                 danmaku = stat?.optInt("danmaku", 0) ?: 0,
                 isCharge = item.hasChargeBadge(),
             ),
-            aid = history.l("oid"),
-            cid = history.l("cid").coerceAtLeast(0L),
-            business = history.s("business"),
-            historyKid = item.l("kid"),
+            source = HistoryItemSource(
+                aid = history.l("oid"),
+                cid = history.l("cid").coerceAtLeast(0L),
+                business = history.s("business"),
+                epId = epId,
+                historyKid = item.l("kid"),
+            ),
         )
     }
     val cursor = data.optJSONObject("cursor")
@@ -78,8 +84,10 @@ internal fun mapWatchLater(data: JSONObject): List<HistoryItem> =
                 danmaku = stat?.optInt("danmaku", 0) ?: 0,
                 isCharge = item.hasChargeBadge(),
             ),
-            aid = item.l("aid"),
-            cid = item.l("cid").coerceAtLeast(0L),
+            source = HistoryItemSource(
+                aid = item.l("aid"),
+                cid = item.l("cid").coerceAtLeast(0L),
+            ),
         )
     }
 

@@ -9,7 +9,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
@@ -27,8 +26,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -36,13 +33,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import coil.compose.rememberAsyncImagePainter
-import coil.request.ImageRequest
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.BuildConfig
@@ -51,25 +41,13 @@ import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-/** 保留 Deadliner 252dp 身份区、96dp 图标和版本层级；产品信息由 bdFun 提供。 */
+/** 保留 Deadliner 252dp 身份区、品牌字标和版本层级；产品信息由 bdFun 提供。 */
 @Composable
 internal fun SettingsAboutAppHeader(appName: String, onCheckUpdate: () -> Unit) {
-    // 关于页使用透明 PNG 品牌图，不转成 JPG，也不裁成圆角。
-    val context = LocalContext.current
-    val density = LocalDensity.current
-    val logoWidthPx = with(density) { 252.dp.roundToPx() }
-    val logoRequest = remember(context, logoWidthPx) {
-        ImageRequest.Builder(context).data(R.drawable.bdfun_about)
-            .size(logoWidthPx, (logoWidthPx * 997f / 1578f).toInt().coerceAtLeast(1)).build()
-    }
-    val logo = rememberAsyncImagePainter(logoRequest)
-    // 和背景共用同一套调色板与时间源：描边颜色逐帧跟光晕一致。
+    val logo = androidx.compose.ui.res.painterResource(R.drawable.bdfun_wordmark)
     val animationsEnabled = LocalSettingsBindings.current.animationsEnabled
     val time = rememberAboutAnimationTime(animationsEnabled)
     val dark = MiuixTheme.colorScheme.background.luminance() < 0.5f
-    val logoFilter = remember(dark) {
-        if (dark) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.72f) }) else null
-    }
     // 描边每帧都要画一次离屏层，Paint 只建一次。
     val outlinePaint = androidx.compose.runtime.remember { Paint() }
     val float = rememberInfiniteTransition(label = "about-logo-float")
@@ -85,38 +63,31 @@ internal fun SettingsAboutAppHeader(appName: String, onCheckUpdate: () -> Unit) 
     Column(Modifier.fillMaxWidth().heightIn(min = 252.dp)
         .clickable(role = Role.Button, onClickLabel = "检查更新", onClick = onCheckUpdate)
         .padding(top = 28.dp, bottom = 44.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Image(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+        BdFunWordmark(
             painter = logo,
-            colorFilter = logoFilter,
-            contentDescription = appName,
-            contentScale = ContentScale.Fit,
+            description = appName,
             modifier = Modifier
-                .width(252.dp)
-                .aspectRatio(1578f / 997f)
-                // 浮动在前，描边在层内跟着一起动。
-                .graphicsLayer {
-                    translationY = offsetY.dp.toPx()
-                    alpha = if (dark) 0.88f else 1f
-                }
+                .width(196.dp)
+                .graphicsLayer { translationY = if (animationsEnabled) offsetY.dp.toPx() else 0f }
                 // 一圈 1dp 的流光描边：颜色取关于页背景当前时刻的调色板，并绕 logo 慢慢转。
                 .drawWithCache {
                     // 首次解码完成或尺寸改变时才录制轮廓，渐变旋转时复用同一张蒙版。
                     val mask = obtainGraphicsLayer()
                     val edge = 1.dp.toPx()
-                    val loaded = logo.state is coil.compose.AsyncImagePainter.State.Success
-                    if (loaded) mask.record {
+                    mask.record {
                         RingDirections.forEach { (ux, uy) ->
                             translate(ux * edge, uy * edge) { with(logo) { draw(size) } }
                         }
                     }
                     onDrawWithContent {
-                        if (loaded) drawFlowingOutline(mask, time.floatValue, dark, outlinePaint)
+                        drawFlowingOutline(mask, time.floatValue, dark, outlinePaint)
                         drawContent()
                     }
                 },
         )
-        // 品牌图已自带 bdFun 字样，不再重复显示文字标题。
+        Spacer(Modifier.height(4.dp))
         Text("v${BuildConfig.VERSION_NAME}", color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             fontSize = 14.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         Spacer(Modifier.height(12.dp))
@@ -151,8 +122,8 @@ private fun DrawScope.drawFlowingOutline(mask: GraphicsLayer, time: Float, dark:
         canvas.translate(-center.x, -center.y)
         drawRect(
             brush = Brush.sweepGradient(colors + colors.first(), center),
-            topLeft = Offset(-size.width, -size.height),
-            size = Size(size.width * 3f, size.height * 3f),
+            topLeft = center - Offset(size.maxDimension, size.maxDimension),
+            size = Size(size.maxDimension * 2f, size.maxDimension * 2f),
             blendMode = BlendMode.SrcIn,
         )
         canvas.restore()

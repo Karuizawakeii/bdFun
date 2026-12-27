@@ -59,16 +59,8 @@ internal fun rememberMainShellState(background: Color): MainShellState {
 
     BindMainSessionRefresh()
     // 视频页收起态点「回首页」：主壳可能还在后面的栈里，这里消费一次跨页请求。
-    val mainTabRequests = AppGraph.mainTabRequests
-    LaunchedEffect(mainTabRequests.pendingHome) {
-        if (mainTabRequests.pendingHome) {
-            ui.dynamicTabRequested = false
-            ui.cancelTabTransition()
-            tabPagerState.scrollToPage(0)
-            ui.homeSection = 0
-            mainTabRequests.consumeHome()
-        }
-    }
+    val bottom = remember { BottomSearchShellStateHolder(ui, appScope, { searchChrome.reset() }) { AppGraph.settings.animationsEnabled } }
+    ConsumeHomeRequest(ui, bottom, tabPagerState)
     // 首页数据放在 App 层：进视频/搜索/设置再返回时不会重新拉取，滚动位置也保留。
     val homeFeed = AppGraph.homeFeedState
     // 动态页每个分类独立状态；顶栏和滚动跟踪跟随当前分类。
@@ -87,7 +79,6 @@ internal fun rememberMainShellState(background: Color): MainShellState {
 
     val windowWidthDp = LocalWindowInfo.current.containerSize.width / LocalDensity.current.density
     val wideNavigation = isWideFoldTopBar() && windowWidthDp >= 600f
-    val bottom = remember { BottomSearchShellStateHolder(ui, appScope, { searchChrome.reset() }) { AppGraph.settings.animationsEnabled } }
     // 角标检查、选中页变化没有改变页面依赖时，复用主壳，避免三个常驻页一起重组。
     val chrome = remember(homeChrome, liveChrome, bangumiChrome, cinemaChrome, popularChrome, dynamicChrome, searchChrome, mineChrome, mineList) {
         MainShellChrome(homeChrome, liveChrome, bangumiChrome, cinemaChrome, popularChrome, dynamicChrome, searchChrome, mineChrome, mineList)
@@ -224,6 +215,25 @@ private fun rememberMainTabItems(destinations: List<Destination>, unreadDynamicC
                     if (unreadDynamicCount > 99) "99+" else unreadDynamicCount.toString()
                 } else null,
             )
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun ConsumeHomeRequest(
+    ui: MainShellUiStateHolder, bottom: BottomSearchShellStateHolder,
+    tabPagerState: MainTabMotion,
+) {
+    val mainTabRequests = AppGraph.mainTabRequests
+    LaunchedEffect(mainTabRequests.pendingHome) {
+        if (mainTabRequests.pendingHome) {
+            ui.closeSearch()
+            if (bottom.showBottomSearch) bottom.close()
+            ui.dynamicTabRequested = false
+            ui.cancelTabTransition()
+            tabPagerState.scrollToPage(0)
+            ui.homeSection = 0
+            mainTabRequests.consumeHome()
         }
     }
 }

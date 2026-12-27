@@ -63,6 +63,7 @@ internal fun MainTabPager(
             onToggleMuted = { settings.homeLargeAutoPlayMuted = !settings.homeLargeAutoPlayMuted },
         )
     }
+    PrefetchDynamicOnHome(pager.settledPage == 0 && homeInteractive, homeFeed, session, dynamic.tab)
     val topBarHeight = homeTopBarHeight(settings.interfaceStyle)
     var retainedPages by remember(pager) { androidx.compose.runtime.mutableIntStateOf(0) }
     LaunchedEffect(pager) {
@@ -207,11 +208,11 @@ private fun HomeSectionContent(
             topBarHeight = topBarHeight,
         )
         3 -> com.aritxonly.bdfun.presentation.pgc.BangumiPage(
-            state = AppGraph.bangumiPageState,
+            state = AppGraph.bangumiPageState, interactive = interactive,
             topBarHeight = topBarHeight,
         )
         4 -> com.aritxonly.bdfun.presentation.pgc.CinemaPage(
-            state = AppGraph.cinemaPageState,
+            state = AppGraph.cinemaPageState, interactive = interactive,
             topBarHeight = topBarHeight,
         )
         else -> HomeScreenRoute(

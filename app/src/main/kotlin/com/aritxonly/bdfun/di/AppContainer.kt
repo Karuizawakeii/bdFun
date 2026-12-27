@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun.di
 
-import com.aritxonly.bdfun.navigateToVideoByBvid
 import android.content.Context
 import com.aritxonly.bdfun.feature.feed.application.FeedStateHolder
 import com.aritxonly.bdfun.feature.feed.presentation.FeedState
@@ -8,6 +7,7 @@ import com.aritxonly.bdfun.infra.bili.BiliFeedPageRepository
 import com.aritxonly.bdfun.infra.bili.BiliRecommendationActionsRepository
 import com.aritxonly.bdfun.feature.home.presentation.HomeFeedState
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.aritxonly.bdfun.core.domain.*
 import com.aritxonly.bdfun.core.application.SessionResourceSlot
@@ -31,6 +31,7 @@ internal class AppContainer(
     val themePalette = AppThemePalette { settings.colorStyle }
     private var closed = false
     private val presentationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     val videoCache = context?.let { app ->
         com.aritxonly.bdfun.core.application.DownloadQueueStateHolder(
             com.aritxonly.bdfun.infra.storage.AndroidVideoCacheStorage(app),
@@ -56,7 +57,7 @@ internal class AppContainer(
                 context.applicationContext,
                 com.aritxonly.bdfun.R.layout.teak_player_view,
                 // 直播 CDN 要 Cookie/Referer，否则有地址也黑屏。
-                api.cookieHeader(),
+                api.cookieHeader(), settings.allowConcurrentPlayback,
             ))
     fun liveRoomState(id: Long, scope: CoroutineScope, connection: LiveDanmakuConnection, playback: LivePlayback) =
         com.aritxonly.bdfun.feature.live.application.LiveRoomStateHolder(id, liveFallbackRoom(),
@@ -83,11 +84,13 @@ internal class AppContainer(
     val networkBandwidthSource = com.aritxonly.bdfun.infra.playback.AndroidNetworkBandwidthSource(context)
     val automaticVideoQuality = AutomaticVideoQualitySelector(networkBandwidthSource, networkBandwidthSource)
     val playbackProgress: PlaybackProgressRepository = com.aritxonly.bdfun.infra.storage.AndroidPlaybackProgressRepository(context)
-    val playbackTrackingRepository = com.aritxonly.bdfun.infra.bili.BiliPlaybackTrackingRepository(api)
+    val playbackTrackingRepository = com.aritxonly.bdfun.infra.bili.BiliPlaybackTrackingRepository(api) { settings.sponsorServer }
     val videoEntryRepository: VideoEntryRepository = com.aritxonly.bdfun.infra.bili.BiliVideoEntryRepository(api::view, api::viewByAid)
     internal val portraitPreloader = PortraitPreloader(context?.applicationContext, api, automaticVideoQuality)
     val videoRepository: VideoRepository = portraitPreloader.repository()
     val videoMetadataRepository: VideoMetadataRepository = com.aritxonly.bdfun.infra.bili.BiliVideoMetadataRepository(api)
+    private val liveDanmakuCache = LiveDanmakuRulesCache(videoMetadataRepository)
+    fun liveDanmakuRules() = liveDanmakuCache.current(sessionController.identity)
     val videoActionsRepository: VideoActionsRepository = com.aritxonly.bdfun.infra.bili.BiliVideoActionsRepository(api)
     val videoPlaybackRepository: VideoPlaybackRepository = com.aritxonly.bdfun.infra.bili.BiliVideoPlaybackRepository(
         portraitPreloader::play,
@@ -100,7 +103,9 @@ internal class AppContainer(
                 com.aritxonly.bdfun.core.domain.buffering.BufferSession(bufferHistory),
                 { (sessionController.identity.mid?.takeIf { it > 0 }?.toString().orEmpty()) to settings.adaptiveBuffering },
                 settings.loudnessEq,
-                if (BuildConfig.DEBUG) { message -> LogCollector.record("PLAYBACK_TRACE", message) } else null), mediaControls, decoderMode)
+                if (BuildConfig.DEBUG) { message -> LogCollector.record("PLAYBACK_TRACE", message) } else null,
+                settings.state.map { settings.repository.playback.allowConcurrentPlayback }.distinctUntilChanged(),
+            ), mediaControls, decoderMode)
     val recommendationOptimizer = createRecommendationOptimizer(context, presentationScope) {
         val identity = sessionController.identity
         (identity.mid?.takeIf { it > 0 }?.toString().orEmpty()) to identity.revision
@@ -132,11 +137,7 @@ internal class AppContainer(
     private val linkTitles = com.aritxonly.bdfun.core.application.VideoLinkTitleStore(
         com.aritxonly.bdfun.infra.bili.BiliVideoLinkTitleRepository({ api.view(it).title }, { api.viewByAid(it).bvid }),
     )
-    val richTextDependencies by lazy {
-        com.aritxonly.bdfun.ui.RichTextDependencies(emotes, linkTitles,
-            { scope -> com.aritxonly.bdfun.core.application.EmojiPanelStateHolder(emoteStore, scope) },
-            { context, bvid -> navigateToVideoByBvid(context, bvid) }, emoteImages)
-    }
+    val richTextDependencies by lazy { assembleRichText(emotes, linkTitles, emoteStore, emoteImages) }
     val commentLikesStore = com.aritxonly.bdfun.core.application.CommentLikeStore()
     val commentLikes = com.aritxonly.bdfun.presentation.CommentLikePresentationState(commentLikesStore, presentationScope)
     val commentContentRepository: CommentContentRepository = com.aritxonly.bdfun.infra.bili.BiliCommentContentRepository(api)
@@ -161,8 +162,7 @@ internal class AppContainer(
             feedRepository, videoRepository,
             recommendationActions, scope,
             optimizer = recommendationOptimizer,
-            cache = context?.let { createHomeRecommendationCache(it, sessionController.state.value.user?.mid ?: 0L,
-                settings.recommendWeb, recommendationOptimizer) },
+            cache = context?.let { createHomeRecommendationCache(it, sessionController.state.value.user?.mid ?: 0L, settings.recommendWeb, recommendationOptimizer, api::prefetchVideoDimensions) },
             blockUser = { mid -> commentContentRepository.block(mid) })
         HomeSlot(job, view)
     }, { it.view.close(); it.job.cancel() })
@@ -335,7 +335,7 @@ internal class AppContainer(
     }, { it.close() })
     fun onboardingStateHolder(scope: CoroutineScope, step: Int) =
         com.aritxonly.bdfun.feature.onboarding.application.OnboardingStateHolder(
-            settings.repository.appearance, settings.repository.general, settings.repository.playback,
+            settings.repository.appearance, settings.repository.general,
             settings.state.map { Unit }, scope, step,
         )
     val videoStateFactory by lazy {
@@ -393,8 +393,8 @@ internal class AppContainer(
             if (tag == "MENU") LogCollector.flushSync()
         } else null
         context?.applicationContext?.let { app ->
+            presentationScope.observeLauncherIcon(app, settings)
             if (BuildConfig.DEBUG) FreezeWatchdog.start(app)
         }
     }
-
 }

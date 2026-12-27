@@ -7,6 +7,19 @@ import org.junit.Test
 
 /** 收藏/历史形状为原字段构造回归，未使用或伪造登录账号响应。 */
 class LibraryResponseMapperTest {
+    @Test fun episodeWithoutBvidKeepsIdentityAndProgress() {
+        val page = mapHistoryPage(JSONObject("""{"list":[
+            {"history":{"business":"pgc","epid":42,"cid":5},"progress":76,"duration":120,"title":"A","show_title":"B"},
+            {"history":{"business":"archive"}}
+        ]}"""))
+        val episode = page.items.single()
+        assertEquals("ep42", episode.bvid)
+        assertEquals(42L, episode.epId)
+        assertEquals(76, episode.progress)
+        assertEquals("B", episode.title)
+        assertEquals("A", episode.author)
+    }
+
     private fun history() = JSONObject("""{"history":{"bvid":"BV1orW46aEba","oid":117584544403664},
         "title":"title","author_name":"author","view_at":88,"progress":-1,"duration":99,
         "videos":{"view":9,"danmaku":7}}""")
@@ -33,9 +46,10 @@ class LibraryResponseMapperTest {
     }
 
     @Test fun historyUsesTopLevelKidSeparatelyFromOid() {
-        val entry = mapHistoryPage(JSONObject("""{"list":[{"kid":123,"history":{"bvid":"BV1","oid":456,"business":"pgc"}}]}""")).items.single()
+        val entry = mapHistoryPage(JSONObject("""{"list":[{"kid":123,"history":{"bvid":"BV1","oid":456,"business":"pgc","epid":789}}]}""")).items.single()
         assertEquals(123L, entry.historyKid)
         assertEquals(456L, entry.aid)
+        assertEquals(789L, entry.epId)
     }
 
     @Test fun historyKeepsWatchedCidFromTheNestedArchiveRecord() {
@@ -48,10 +62,12 @@ class LibraryResponseMapperTest {
         assertEquals(0L, mapHistoryPage(JSONObject().put("list", JSONArray().put(history()))).items.single().cid)
     }
 
-    @Test fun collectionIdsKeepNumericValuesAndObjectFallbackWithoutAddingStringSupport() {
-        val ids = JSONArray("""[-1,0,7,7,"8",{"id":9},{"id":0,"media_id":10},{"id":-2}]""")
-        assertEquals(setOf(-1L, 0L, 7L, 9L, 10L), mapFavoriteFolderIds(JSONObject().put("data", ids)))
-        assertEquals(setOf(5L), mapFavoriteFolderIds(JSONObject("""{"data":{"list":[{"media_id":5}]}}""")))
+    @Test fun videoFoldersOnlySelectValidCheckedFolders() {
+        val data = JSONObject("""{"list":[{"id":7,"fav_state":1},{"id":8,"fav_state":0},
+            {"id":9},{"id":0,"fav_state":1},{"id":10,"fav_state":"1"}]}""")
+        val result = mapVideoFolders(data)
+        assertEquals(setOf(7L, 10L), result.selected)
+        assertEquals(5, result.folders.size)
         val folder = mapFavoriteFolders(JSONObject("""{"list":[{"id":9,"title":"收藏夹","media_count":3}]}""")).single()
         assertEquals(9L, folder.id)
         assertEquals("收藏夹", folder.title)
@@ -65,11 +81,14 @@ class LibraryResponseMapperTest {
         assertEquals(8L, later.viewedAt)
         assertEquals(7, later.play)
         val valid = JSONObject("""{"bvid":"BV1orW46aEba","id":117584544403664,"upper":{"mid":9,"name":"UP"},
-            "cnt_info":{"play":11,"danmaku":12},"pubtime":99}""")
+            "cnt_info":{"play":11,"danmaku":12},"pubtime":99,
+            "ugc":{"first_cid":3,"dimension":{"width":1080,"height":1920,"rotate":0}}}""")
         val mapped = mapFavoriteVideos(JSONObject().put("medias", JSONArray().put(valid)))
         assertEquals(117584544403664L, mapped.first.single().aid)
         assertEquals(11L, mapped.first.single().play)
         assertEquals(99L, mapped.first.single().pubdate)
+        assertEquals(1080, mapped.first.single().videoWidth)
+        assertEquals(1920, mapped.first.single().videoHeight)
         assertFalse(mapped.second)
         val raw = JSONObject().put("medias", JSONArray().apply { repeat(20) { put(JSONObject()) } })
         assertTrue(mapFavoriteVideos(raw).first.isEmpty())
@@ -96,5 +115,20 @@ class LibraryResponseMapperTest {
         assertEquals(20, mapFollowings(data).size)
         assertEquals(0, mapRelationAttribute(JSONObject()))
         assertEquals(4L to 5L, mapRelationStat(JSONObject("""{"following":4,"follower":5}""")))
+    }
+
+    @Test fun followingGroupsKeepDefaultGroupSeparateFromAllAndAllowNegativeIds() {
+        val groups = mapFollowingGroups(JSONArray("""[
+            {"tagid":0,"name":"默认分组","count":29},
+            {"tagid":-10,"name":"特别关注","count":0},
+            {"tagid":12,"name":"收藏","count":1},{"tagid":12,"name":"重复"},{"name":"无效"}
+        ]"""))
+        assertEquals(listOf(-10L, 0L, 12L), groups.map { it.id })
+        val rows = JSONArray()
+        for (i in 1..20) rows.put(JSONObject().put("mid", i).put("attribute", 0))
+        val page = mapGroupMembers(rows, 29, 1)
+        assertNull(page.items.first().attribute)
+        assertEquals(2, page.nextPage)
+        assertNull(mapGroupMembers(rows, 40, 2).nextPage)
     }
 }

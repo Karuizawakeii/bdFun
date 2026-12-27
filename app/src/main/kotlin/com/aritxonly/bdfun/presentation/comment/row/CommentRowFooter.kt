@@ -17,7 +17,7 @@ internal fun CommentRowFooter(
     menuState: TeakMorphMenuState,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        CommentRowMetadata(item, actions.onReply)
+        CommentRowMetadata(item)
         Spacer(Modifier.weight(1f))
         Spacer(Modifier.width(12.dp))
         // 点赞：整体略上移

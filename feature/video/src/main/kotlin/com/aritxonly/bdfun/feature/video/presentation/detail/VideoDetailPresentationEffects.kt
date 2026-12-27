@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun BindVideoFullscreenState(
-    ui: VideoDetailUiStateHolder, publish: (Boolean) -> Unit, autoRotate: Boolean,
+    ui: VideoDetailUiStateHolder, autoRotate: Boolean,
     autoFullscreen: Boolean = false,
 ) {
     var fullscreen by ui.fullscreen
@@ -22,7 +22,6 @@ fun BindVideoFullscreenState(
             portrait?.active = false
             portrait?.resetClearScreen()
         }
-        publish(fullscreen)
     }
     // 独占全屏时收回投币 / 收藏弹层。
     LaunchedEffect(fullscreen) {

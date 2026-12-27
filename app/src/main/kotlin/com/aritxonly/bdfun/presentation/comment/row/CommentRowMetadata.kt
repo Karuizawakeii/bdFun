@@ -15,7 +15,7 @@ import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun androidx.compose.foundation.layout.RowScope.CommentRowMetadata(item: CommentItem, onReply: () -> Unit) {
+internal fun androidx.compose.foundation.layout.RowScope.CommentRowMetadata(item: CommentItem) {
     val colors = MiuixTheme.colorScheme
     Text(
         text = formatDate(item.ctime),
@@ -25,23 +25,9 @@ internal fun androidx.compose.foundation.layout.RowScope.CommentRowMetadata(item
     if (item.ipLocation.isNotBlank() && com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.showIpLocation) {
         Spacer(Modifier.width(6.dp))
         Text(
-            text = item.ipLocation,
+            text = "IP：${item.ipLocation.removePrefix("IP属地：").removePrefix("IP属地:").removePrefix("IP：").removePrefix("IP:").trim()}",
             color = colors.onBackgroundVariant,
             fontSize = 11.sp,
         )
     }
-    Spacer(Modifier.width(6.dp))
-    Text(
-        text = "回复",
-        color = colors.onBackgroundVariant,
-        fontSize = 11.sp,
-        modifier = Modifier
-            .clip(Capsule())
-            .clickable(
-                interactionSource = null,
-                indication = null,
-                onClick = onReply,
-            )
-            .padding(horizontal = 4.dp, vertical = 2.dp),
-    )
 }

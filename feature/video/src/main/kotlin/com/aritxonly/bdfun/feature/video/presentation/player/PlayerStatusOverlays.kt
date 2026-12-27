@@ -35,18 +35,19 @@ fun BoxScope.PlayerStatusOverlays(
     ui: VideoPlayerUiStateHolder,
     fullscreen: Boolean,
     playIcon: Int,
+    accentColor: Color,
     buffering: @Composable (Modifier) -> Unit,
 ) {
     val showBuffering by ui.showBuffering
     // 超过 1.5s 仍缓冲才显示小电视；首帧前的封面由页面组装层显示。
 
     // 播放中加载：粉色矢量小电视 + 三点省略号 + 正在缓冲...
-    if (showBuffering) {
+    if (showBuffering && ui.waitingForPlay.value == null) {
         buffering(Modifier.align(Alignment.Center))
     }
 
     PlayerBoostOverlay(ui, fullscreen, playIcon)
-    PlayerGestureTips(ui)
+    PlayerGestureTips(ui, accentColor)
 }
 
 @Composable
@@ -81,13 +82,14 @@ private fun BoxScope.PlayerBoostOverlay(ui: VideoPlayerUiStateHolder, fullscreen
 }
 
 @Composable
-private fun BoxScope.PlayerGestureTips(ui: VideoPlayerUiStateHolder) {
+private fun BoxScope.PlayerGestureTips(ui: VideoPlayerUiStateHolder, accentColor: Color) {
     val brightnessTip by ui.brightnessTip
     val volumeTip by ui.volumeTip
     brightnessTip?.let { value ->
         GestureIconTip(
             brightness = true,
             value = value,
+            accentColor = accentColor,
             modifier = Modifier.align(Alignment.Center),
         )
     }
@@ -95,6 +97,7 @@ private fun BoxScope.PlayerGestureTips(ui: VideoPlayerUiStateHolder) {
         GestureIconTip(
             brightness = false,
             value = value,
+            accentColor = accentColor,
             modifier = Modifier.align(Alignment.Center),
         )
     }

@@ -86,8 +86,8 @@ class JsonSettingsIndexCodecTest {
         // 2026-11-29：首页大卡自动播放 + 自动播放清晰度两项，总数 82。
         // 同日随后移除「信息流帧率」一项，总数 81。
         // 2026-11-30：默认清晰度一项拆成无线/移动两项（+1），总数 82。
-        // 主分支已有 94 项；本地新增空降助手「服务器状态」「自定义服务器」两项（+2），总数 96。
-        assertEquals(96, index.settings.size)
+        // 上游最新索引实际为 97 项；本地保留空降助手「服务器状态」「自定义服务器」两项，总数 99。
+        assertEquals(99, index.settings.size)
         assertFalse(index.settings.containsKey("show_comment_count"))
         assertTrue(index.settings.getValue("design_style").cloudManaged)
         val reasonDisplay = index.settings.getValue("show_recommendation_tags")

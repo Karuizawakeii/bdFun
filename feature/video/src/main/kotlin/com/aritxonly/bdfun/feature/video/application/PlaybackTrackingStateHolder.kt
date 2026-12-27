@@ -21,6 +21,7 @@ class PlaybackTrackingStateHolder(
 ) {
     private val mutableState = MutableStateFlow(PlaybackTrackingState())
     val state = mutableState.asStateFlow()
+    private var reportedEpisode = 0L
     private var segmentRevision = 0L
     fun activeSegment(snapshot: PlaybackTrackingState, bvid: String, cid: Long, positionMs: Long, dismissed: Set<String>): SponsorSegment? =
         activeSponsorSegmentAt(if (snapshot.bvid == bvid && snapshot.cid == cid) snapshot.segments else emptyList(), positionMs, dismissed)
@@ -35,12 +36,23 @@ class PlaybackTrackingStateHolder(
         if (version == segmentRevision) mutableState.update { it.copy(bvid = bvid, cid = cid,
             segments = (result as? Outcome.Success)?.value.orEmpty()) }
     }
-    suspend fun reportIfDue(aid: Long, cid: Long, playback: PlaybackSnapshot, nowMs: Long) {
+    suspend fun reportIfDue(
+        aid: Long, cid: Long, playback: PlaybackSnapshot, nowMs: Long,
+        bvid: String = "", epId: Long = 0L, seasonId: Long = 0L,
+    ) {
         val before = state.value
+        // 换集后的首个有效心跳不继承上一集的 15 秒节流窗口。
+        val lastAt = if (epId > 0 && epId != reportedEpisode) 0L else before.lastReportedAtMs
         if (before.reporting || !shouldReportPlaybackHistory(playback.playing, playback.ended,
-                playback.positionMs, nowMs, before.lastReportedAtMs)) return
+                playback.positionMs, nowMs, lastAt)) return
+        reportedEpisode = epId
         mutableState.update { it.copy(reporting = true, lastReportedAtMs = nowMs) }
-        try { history.reportHistory(aid, cid, playback.positionMs / 1000) }
+        try {
+            history.reportHistory(PlaybackHistoryReport(
+                aid = aid, bvid = bvid, cid = cid, progressSec = playback.positionMs / 1000,
+                epId = epId, seasonId = seasonId,
+            ))
+        }
         finally { mutableState.update { it.copy(reporting = false) } }
     }
 }

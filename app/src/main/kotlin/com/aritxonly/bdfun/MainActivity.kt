@@ -79,7 +79,7 @@ class MainActivity : BdFunActivity() {
         // 自动 CDN 测速只在用户打开 CDN 选择框时进行（与 PiliPlus 一致），
         // 冷启动不再静默下载十几个节点的测速样本。
         if (savedInstanceState == null) checkUpdateOnStartup { startupUpdate.value = it }
-        handleIntent(intent)
+        if (savedInstanceState == null) handleIntent(intent)
         maybeEnterPortraitOnColdStart(savedInstanceState, intent)
         setContent {
             val splashDark = resolveDarkTheme(
@@ -109,8 +109,8 @@ class MainActivity : BdFunActivity() {
                             onDismiss = { startupUpdate.value = null },
                             onOpenUpdate = { startActivity(Intent(this@MainActivity, UpdateActivity::class.java)) },
                         )
+                        com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = splashDark)
                     }
-                    com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = splashDark)
                 }
             }
             }
@@ -161,7 +161,7 @@ class MainActivity : BdFunActivity() {
         // 只在这次进程的第一次前台读取剪贴板：旋转重建、从视频页返回都不再重复弹跳转。
         if (!clipboardChecked) {
             clipboardChecked = true
-            handleClipboard()
+            if (intent?.action != Intent.ACTION_VIEW && intent?.action != Intent.ACTION_SEND) handleClipboard()
         }
     }
 
@@ -180,20 +180,39 @@ class MainActivity : BdFunActivity() {
         startActivity(Intent(this, PortraitFeedActivity::class.java))
     }
 
-    private fun handleIntent(intent: Intent?) {        val raw = intent?.data?.toString()
-            ?: intent?.getStringExtra(Intent.EXTRA_TEXT)
-            ?: return
-        openLink(raw)
+    private fun handleIntent(intent: Intent?) {
+        val raw = when (intent?.action) {
+            Intent.ACTION_VIEW -> intent.dataString
+            Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            else -> null
+        }?.trim() ?: return
+        val uri = android.net.Uri.parse(raw)
+        if (uri.scheme != "bilibili") {
+            incomingLinks.begin(raw, explicit = true)?.let(::openLink)
+            return
+        }
+        val key = uri.pathSegments.firstOrNull()
+        val id = key?.toLongOrNull()?.takeIf { it > 0L }
+        when (uri.host) {
+            "video" -> {
+                val video = key ?: uri.getQueryParameter("bvid") ?: uri.getQueryParameter("aid") ?: return
+                val value = if (video.toLongOrNull() != null) "av$video" else video
+                if (Regex("(?i)(av[1-9][0-9]*|BV[A-Za-z0-9]{10})").matches(value)) {
+                    incomingLinks.begin("https://www.bilibili.com/video/$value", explicit = true)?.let(::openLink)
+                }
+            }
+            "live" -> id?.let { navigateToLiveRoom(this, it) }
+            "space" -> id?.let { navigateToSpace(this, it) }
+            "bangumi" -> if (key == "season") uri.pathSegments.getOrNull(1)?.toLongOrNull()?.let {
+                com.aritxonly.bdfun.presentation.pgc.openBangumi(this, it)
+            }
+        }
     }
 
     private fun handleClipboard() {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
         val text = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
         incomingLinks.clipboard(text)?.let(::openLink)
-    }
-
-    private fun openLink(text: String) {
-        incomingLinks.begin(text)?.let(::openLink)
     }
 
     private fun openLink(request: com.aritxonly.bdfun.core.application.PendingVideoLink) {

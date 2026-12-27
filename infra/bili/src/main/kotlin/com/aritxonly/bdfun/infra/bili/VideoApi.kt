@@ -84,6 +84,14 @@ internal suspend fun BiliApiContext.viewByAid(aid: Long): VideoDetail = withCont
     parseVideoDetail(data)
 }
 
+internal suspend fun BiliApiContext.videoActionRelation(aid: Long, bvid: String): com.aritxonly.bdfun.core.domain.VideoActionRelation = withContext(Dispatchers.IO) {
+    val token = csrf
+    require(token.isNotBlank()) { "请先登录" }
+    val data = dataRequest("/x/web-interface/archive/relation", mapOf("aid" to aid.toString(), "bvid" to bvid))
+    check(csrf == token) { "账号已切换" }
+    parseVideoActionRelation(data)
+}
+
 internal suspend fun BiliApiContext.playInfo(
     detail: VideoDetail,
     preferredQuality: Int,
@@ -93,21 +101,25 @@ internal suspend fun BiliApiContext.playInfo(
     cdnService: String = "base",
     requireFallback: Boolean = false,
 ): PlayInfo = withContext(Dispatchers.IO) {
-    val params = mapOf(
-        "bvid" to detail.bvid,
-        "cid" to cid.toString(),
-        "qn" to "127",
-        "fnval" to "4048",
-        "fnver" to "0",
-        "fourk" to "1",
-    )
+    val params = buildMap {
+        if (detail.aid > 0) put("avid", detail.aid.toString())
+        put("bvid", detail.bvid)
+        put("cid", cid.toString())
+        put("qn", "127")
+        put("fnval", "4048")
+        put("fnver", "0")
+        put("fourk", "1")
+    }
     // 高清（1080P+/4K/HDR/杜比）现在需要 WBI 签名；先走签名接口，
     // 失败再退回普通接口。反过来的话，普通接口有时只回 480P 但不报错，
     // 4K 就会被悄悄吞掉。
     var signedError: Throwable? = null
     var root = cancellableCatching {
         rawRequest("/x/player/wbi/playurl", params, signed = true)
-    }.onFailure { signedError = it }.getOrNull()
+    }.onFailure {
+        if (it is BiliException && it.code in setOf(-412, -352, -403, 403, 412, 429)) throw it
+        signedError = it
+    }.getOrNull()
     val usedSigned = root != null
     if (root == null) {
         root = rawRequest("/x/player/playurl", params)
@@ -142,7 +154,7 @@ internal suspend fun BiliApiContext.playInfo(
             "accept=${parsed.acceptQuality}",
     )
     if (parsed.fallbackUrl != null || (!requireFallback && parsed.qualities.isNotEmpty())) return@withContext parsed
-    val fallback = progressiveFallback(detail, cid, preferredQuality, parsed.qualities.isNotEmpty())
+    val fallback = progressiveFallback(detail, cid, preferredQuality)
     if (fallback.isNotBlank()) parsed.copy(fallbackUrl = fallback) else parsed
 }
 
@@ -177,7 +189,9 @@ internal suspend fun BiliApiContext.related(bvid: String): List<VideoItem> = wit
     // 该接口的 data 是数组而不是对象，不能用 dataRequest
     val root = rawRequest("/x/web-interface/archive/related", mapOf("bvid" to bvid))
     if (root.optInt("code", 0) != 0) return@withContext emptyList()
-    mapRelatedVideos(root, this@related::parseFeedVideo)
+    val videos = mapRelatedVideos(root, this@related::parseFeedVideo)
+    prefetchVideoDimensions(videos)
+    videos
 }
 
 /**

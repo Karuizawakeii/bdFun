@@ -93,6 +93,22 @@ class RemainingResponseMapperTest {
         assertTrue(video.isFollowed)
     }
 
+    @Test fun appRecommendationUriProvidesVideoDimensions() {
+        val portrait = JSONObject("""{"card_goto":"av","param":"1","bvid":"BV1orW46aEba",
+            "uri":"bilibili://video/123?player_width=1080&player_height=1920&player_rotate=0"}""")
+        val rotated = JSONObject("""{"card_goto":"av","param":"2","bvid":"BV1orW46aEba",
+            "uri":"bilibili://video/456?player_width=1920&player_height=1080&player_rotate=1"}""")
+        val plain = JSONObject("""{"card_goto":"av","param":"3","bvid":"BV1orW46aEba"}""")
+        val items = mapAppRecommendations(
+            JSONObject().put("items", JSONArray().put(portrait).put(rotated).put(plain)),
+        ) { it }.items
+        assertEquals(1080, items[0].videoWidth)
+        assertEquals(1920, items[0].videoHeight)
+        assertEquals(1080, items[1].videoWidth)
+        assertEquals(1920, items[1].videoHeight)
+        assertEquals(0, items[2].videoWidth)
+    }
+
     @Test fun appDislikeReasonsKeepV2FirstAndPlayerDurationOverridesCoverText() {
         val card = JSONObject("""{"card_type":"small_cover_v9","param":"7","bvid":"BV1orW46aEba",
             "player_args":{"duration":12,"cid":99},"cover_right_text":"01:23",
@@ -161,7 +177,7 @@ class RemainingResponseMapperTest {
         assertEquals(99L, readLiveRoomId(JSONObject("""{"data":{"room_id":99}}""")))
     }
 
-    @Test fun subtitleTrackAliasesAndCueMinimumDurationPreserveOriginalUnits() {
+    @Test fun subtitleTrackAliasesAndCueTimesPreserveOriginalUnits() {
         val tracks = mapSubtitleTracks(JSONObject("""{"subtitle":{"subtitles":[{},
             {"lan":"zh-CN","subtitle_url_v2":"//sub/cues","ai_type":1}]}}"""))
         assertEquals(1, tracks.size)
@@ -171,8 +187,16 @@ class RemainingResponseMapperTest {
         assertTrue(tracks.single().isAi)
         val cues = mapSubtitleCues("""{"body":[{"content":"  text  ","from":1.5,"to":1.6},{"content":" "}]}""")
         assertEquals(1500L, cues.single().fromMs)
-        assertEquals(1800L, cues.single().toMs)
+        assertEquals(1600L, cues.single().toMs)
         assertEquals("text", cues.single().text)
+    }
+
+    @Test fun grpcSubtitleTracksUseTheSameMappingAsPlayerTracks() {
+        val tracks = mapSubtitleTracks(JSONObject("""{"subtitle":{"subtitles":[
+            {"id_str":"123","lan":"ai-zh","lan_doc":"中文","subtitle_url":"//sub/cues","type":1}]}}"""))
+        assertEquals("123", tracks.single().id)
+        assertTrue(tracks.single().isAi)
+        assertEquals("https://sub/cues", tracks.single().url)
     }
 
     @Test fun sponsorSegmentsFilterInvalidRangesAndKeepOriginalMilliseconds() {

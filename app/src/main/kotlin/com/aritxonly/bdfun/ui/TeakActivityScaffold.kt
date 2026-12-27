@@ -1,7 +1,6 @@
 package com.aritxonly.bdfun.ui
 
-import com.aritxonly.bdfun.BdFunContainerRadius
-import com.aritxonly.bdfun.feature.settings.presentation.designThemeMode
+import com.aritxonly.bdfun.BdFunTheme
 import com.aritxonly.bdfun.navigateToVideo
 import com.aritxonly.bdfun.PageBottomShade
 import androidx.compose.foundation.background
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,12 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.aritxonly.bdfun.appMaterialColors
 import com.aritxonly.bdfun.bdFunContentColors
 import com.aritxonly.bdfun.core.domain.resolveDarkTheme
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
-import com.aritxonly.bdfun.hyperDarkColors
-import com.aritxonly.bdfun.hyperLightColors
 import com.aritxonly.teakui.chrome.TeakPageChrome
 import com.aritxonly.teakui.chrome.TeakRootPage
 import com.aritxonly.teakui.chrome.TeakRootBar
@@ -38,7 +33,6 @@ import com.aritxonly.teakui.chrome.TeakRootOverlays
 import com.aritxonly.teakui.chrome.TeakPageScrollState
 import com.aritxonly.teakui.theme.LocalTeakContentColors
 import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
-import com.aritxonly.teakui.TeakUITheme
 
 /**
  * 独立 Activity 的统一外壳：主题 + 玻璃页面 chrome（顶栏 / 返回键 / backdrop）。
@@ -176,9 +170,6 @@ fun TeakBareTheme(
 ) {
     val systemDark = isSystemInDarkTheme()
     val dark = resolveDarkTheme(settings.darkMode, systemDark, playbackPage)
-    val lightColors = remember(settings.colorStyle) { hyperLightColors() }
-    val darkColors = remember(settings.colorStyle) { hyperDarkColors() }
-    val materialColors = appMaterialColors(dark)
     // 独立 Activity 的窗口底色和状态栏图标都必须按 App 内主题走，不能跟着系统深浅色。
     // 播放页自己按分栏/全屏状态接管状态栏，这里不能抢，否则浅色模式会把播放器顶部的黑条刷成深色图标。
     val view = LocalView.current
@@ -201,19 +192,7 @@ fun TeakBareTheme(
             onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
         }
     }
-    TeakUITheme(
-        mode = settings.designThemeMode,
-        cornerRadius = BdFunContainerRadius,
-        dark = dark,
-        lightColors = lightColors,
-        darkColors = darkColors,
-        materialColors = materialColors,
-        blurEnabled = settings.blurEnabled,
-        refractionEnabled = settings.refractionEnabled,
-        fontScale = settings.fontScale,
-        hapticsEnabled = settings.vibrationEnabled,
-            predictiveBackEnabled = settings.predictiveBackEnabled,
-    ) {
+    BdFunTheme(settings, dark) {
         androidx.compose.runtime.CompositionLocalProvider(
             com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings provides settings,
             LocalRichTextDependencies provides com.aritxonly.bdfun.AppGraph.richTextDependencies,

@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.shape.CircleShape
-import com.aritxonly.bdfun.BrandPink
+import com.aritxonly.bdfun.AppAccent
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -49,7 +49,9 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
     val colors = MiuixTheme.colorScheme
     val context = androidx.compose.ui.platform.LocalContext.current
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) { onOpenUser(user) }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) {
+            onOpenUser(user)
+        }, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp)) {
                 AsyncImage(rememberImageRequest(user.face), user.name, Modifier.fillMaxSize().clip(CircleShape))
 
@@ -92,12 +94,13 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
                         ) {
                             androidx.compose.runtime.CompositionLocalProvider(
                                 LocalGridCardStyle provides GridCardStyle(
-                                    textScale = 1.10f,
-                                    metricsScale = 1.15f,
+                                    // 在原来的 10%/15% 基础上再放大 10%；卡片外框比例由固定行高保持。
+                                    textScale = 1.21f,
+                                    metricsScale = 1.265f,
                                     showDanmaku = false,
                                 ),
                             ) {
-                                VideoGridCard(video, { onOpenVideo(video) }, metadata = VideoGridMetadata.Date)
+                                PopularVideoCard(video, onOpenVideo)
                             }
                         }
                     }
@@ -132,7 +135,7 @@ internal fun SearchFollowButton(user: SearchUser) {
     }
     var busy by remember(user.mid) { mutableStateOf(false) }
     com.aritxonly.bdfun.design.FollowChip(
-        followed = followed, surface = colors.surfaceContainerHigh, accent = BrandPink,
+        followed = followed, surface = colors.surfaceContainerHigh, accent = AppAccent,
         secondary = colors.onBackgroundVariant, enabled = !busy, onClick = {
             busy = true
         scope.launch {
@@ -147,4 +150,13 @@ internal fun SearchFollowButton(user: SearchUser) {
             }
         },
     )
+}
+
+@Composable
+private fun PopularVideoCard(video: VideoItem, onOpenVideo: (VideoItem) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val anchor = rememberOneTakeAnchor()
+    VideoGridCard(video, {
+        anchor.open(context, video, 12f * context.resources.displayMetrics.density) { onOpenVideo(video) }
+    }, modifier = anchor.modifier, metadata = VideoGridMetadata.Date)
 }

@@ -3,6 +3,8 @@ package com.aritxonly.bdfun.ui
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.aritxonly.bdfun.AppGraph
+import com.aritxonly.bdfun.core.domain.DanmakuRuleKind
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -27,6 +29,9 @@ internal fun LiveDanmakuMessages(engine: com.android.purebilibili.danmaku.engine
     textSizePx: Float, strokeWidthPx: Float, roomEmotes: Map<String, String>, ui: LiveDanmakuUiStateHolder) {
     val context = LocalContext.current
     val settings = LocalSettingsBindings.current
+    val cloud = remember(AppGraph.session.identity) { AppGraph.liveDanmakuRules() }
+    val latestCloud by rememberUpdatedState(cloud)
+    LaunchedEffect(cloud) { syncDanmakuWords(cloud) }
     var lastSeenId by ui::lastSeenId
     val latestMessages by rememberUpdatedState(messages)
     val latestPlaying by rememberUpdatedState(playing)
@@ -47,7 +52,8 @@ internal fun LiveDanmakuMessages(engine: com.android.purebilibili.danmaku.engine
                     if (item.text.isBlank()) return@filter false
                     if (settings.danmakuBlockScroll) return@filter false
                     if (settings.danmakuKeywordFilter &&
-                        settings.danmakuKeywords.any { it.isNotBlank() && item.text.contains(it) }
+                        (settings.danmakuKeywords.any { it.isNotBlank() && item.text.contains(it) } ||
+                            latestCloud.state.value.rules.any { it.kind == DanmakuRuleKind.Keyword && item.text.contains(it.value) })
                     ) {
                         return@filter false
                     }
@@ -63,7 +69,7 @@ internal fun LiveDanmakuMessages(engine: com.android.purebilibili.danmaku.engine
                         val rgb = message.nameColor?.toInt()?.and(0xFFFFFF) ?: 0xFFFFFF
                         val textColor = 0xFF000000.toInt() or rgb
                         val extraEmote = message.emoteUrl
-                            ?.takeIf { it.isNotBlank() }
+                            ?.takeIf { it.isNotBlank() && message.emotes.isEmpty() }
                             ?.let { message.text to it }
                         if (message.emotes.isNotEmpty() || extraEmote != null || message.text.any { it in tokenStarts }) {
                             scope.launch {

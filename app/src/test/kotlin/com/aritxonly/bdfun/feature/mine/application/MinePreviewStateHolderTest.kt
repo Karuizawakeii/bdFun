@@ -81,9 +81,12 @@ class MinePreviewStateHolderTest {
         assertTrue(holder.state.value[MinePreviewKind.History].loaded)
     }
     @Test fun historyResumesAndCompletedOrLaterStartsAtZero() {
+        val episode = entry.copy(source = entry.source.copy(epId = 42))
+        assertEquals(42L, episode.mineVideo(true).recommendationEpisodeId)
+        assertEquals(42L, episode.mineVideo(false).recommendationEpisodeId)
         assertEquals(25_000L, entry.mineVideo(true).startPositionMs)
-        assertEquals(678L, entry.copy(cid = 678L).mineVideo(true).cid)
-        assertEquals(0L, entry.copy(cid = 678L).mineVideo(false).cid)
+        assertEquals(678L, entry.copy(source = entry.source.copy(cid = 678L)).mineVideo(true).cid)
+        assertEquals(0L, entry.copy(source = entry.source.copy(cid = 678L)).mineVideo(false).cid)
         assertEquals(0L, entry.copy(progress = -1).mineVideo(true).startPositionMs)
         assertEquals(0L, entry.mineVideo(false).startPositionMs)
     }

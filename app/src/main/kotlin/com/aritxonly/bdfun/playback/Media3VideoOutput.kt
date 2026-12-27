@@ -5,7 +5,9 @@ package com.aritxonly.bdfun.playback
 import android.content.Context
 import android.graphics.Bitmap
 import android.view.LayoutInflater
+import android.view.SurfaceView
 import android.view.TextureView
+import androidx.media3.common.VideoSize
 import android.widget.FrameLayout
 import androidx.media3.common.Player
 import androidx.compose.ui.graphics.toArgb
@@ -26,6 +28,7 @@ internal class Media3VideoOutput(
 ) : VideoOutput, Media3VideoHandoffOutput {
     override val view = FrameLayout(context)
     private var visible: PlayerView? = null
+    private var sizeListener: Player.Listener? = null
     private var visibleMode = PlaybackVideoOutputMode.Standard
 
     override var resizeMode: Int = 0
@@ -53,6 +56,27 @@ internal class Media3VideoOutput(
         return runCatching { texture.getBitmap(width, height) }.getOrNull()
     }
 
+    override suspend fun portraitTransitionFrame(): Bitmap? {
+        if (visibleMode != PlaybackVideoOutputMode.Standard) return null
+        val surface = visible?.videoSurfaceView as? SurfaceView ?: return captureThirdSize()
+        if (!surface.isAttachedToWindow || !surface.holder.surface.isValid ||
+            surface.width <= 0 || surface.height <= 0) return null
+        // 只复制视频面，避开控件和弹幕。限制长边，避免全分辨率 GPU 回读。
+        val scale = minOf(1f, 720f / maxOf(surface.width, surface.height))
+        val frame = Bitmap.createBitmap((surface.width * scale).toInt().coerceAtLeast(1),
+            (surface.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        return kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
+            try {
+                android.view.PixelCopy.request(surface, frame, { result ->
+                    val valid = result == android.view.PixelCopy.SUCCESS && surface === visible?.videoSurfaceView
+                    continuation.resumeWith(Result.success(if (valid) frame else null))
+                }, android.os.Handler(android.os.Looper.getMainLooper()))
+            } catch (_: IllegalArgumentException) {
+                continuation.resumeWith(Result.success(null))
+            }
+        }
+    }
+
     override fun release() {
         controller.detachVideoOutput(this)
         remove(visible)
@@ -77,12 +101,34 @@ internal class Media3VideoOutput(
             val playerBackground = BdFunPalette.DarkPage.toArgb()
             setShutterBackgroundColor(playerBackground)
             if (mode != PlaybackVideoOutputMode.DolbyVision) setBackgroundColor(playerBackground)
+            // 竖屏展开逐帧改变 View 高度，解码缓冲保持视频尺寸，避免反复重建表面。
+            val surface = videoSurfaceView as? SurfaceView
+            if (surface != null && mode == PlaybackVideoOutputMode.Standard) {
+                val listener = object : Player.Listener {
+                    private var fixed = false
+                    override fun onVideoSizeChanged(videoSize: VideoSize) {
+                        if (videoSize.width <= 0 || videoSize.height <= 0) return
+                        if (videoSize.height > videoSize.width) {
+                            surface.holder.setFixedSize(videoSize.width, videoSize.height)
+                            fixed = true
+                        } else if (fixed) {
+                            surface.holder.setSizeFromLayout()
+                            fixed = false
+                        }
+                    }
+                }
+                sizeListener = listener
+                player.addListener(listener)
+                listener.onVideoSizeChanged(player.videoSize)
+            }
             this.player = player
         }
     }
 
     private fun remove(playerView: PlayerView?) {
         if (playerView == null) return
+        sizeListener?.let { playerView.player?.removeListener(it) }
+        sizeListener = null
         playerView.player = null
         view.removeView(playerView)
     }

@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.design.themedAccent
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.teakui.icons.AppGlyph
@@ -82,6 +84,24 @@ internal fun BoxScope.FullscreenChromeStatus(
 }
 
 @Composable
+private fun FullscreenVideoTitle(title: String, modifier: Modifier) {
+    androidx.compose.runtime.key(title) {
+        Text(
+            text = title.replace('\n', ' '),
+            color = Color.White,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Normal,
+            maxLines = 1,
+            softWrap = false,
+            modifier = modifier.basicMarquee(
+                iterations = Int.MAX_VALUE, initialDelayMillis = 1200,
+                repeatDelayMillis = 1200, velocity = 36.dp,
+            ),
+        )
+    }
+}
+
+@Composable
 internal fun FullscreenHeader(
     info: FullscreenPlayerInfo, actions: FullscreenActions,
     onPanelChanged: (FullscreenPanel) -> Unit, appearance: FullscreenAppearance,
@@ -113,15 +133,7 @@ internal fun FullscreenHeader(
             BackChevron()
         }
         Spacer(Modifier.width(3.dp))
-        Text(
-            text = info.title,
-            color = Color.White,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        FullscreenVideoTitle(info.title, Modifier.weight(1f))
         FullscreenHeaderActions(info, actions, onPanelChanged, appearance)
     }
 
@@ -146,10 +158,7 @@ private fun FullscreenHeaderPortrait(
                 contentAlignment = Alignment.Center,
             ) { BackChevron() }
             Spacer(Modifier.width(4.dp))
-            Text(
-                text = info.title, color = Color.White, fontSize = 16.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-            )
+            FullscreenVideoTitle(info.title, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically) {
             if (appearance.showViewerCount) {
@@ -260,7 +269,7 @@ internal fun BoxScope.FullscreenAuthor(
         }
         UpFollowChip(
             authorFace = info.authorFace,
-            followed = info.followed,
+            followed = info.followed, mutual = info.interaction.relation.mutual,
             avatar = slots.avatar,
             consistentColors = true,
         ) { actions.onOpenSpace() }
@@ -278,6 +287,7 @@ fun UpFollowChip(
     followed: Boolean,
     avatar: @Composable (String, Modifier) -> Unit,
     consistentColors: Boolean = false,
+    mutual: Boolean = false,
     onClick: () -> Unit = {},
 ) {
     val colors = MiuixTheme.colorScheme
@@ -305,7 +315,7 @@ fun UpFollowChip(
             Spacer(Modifier.width(2.dp))
         }
         Text(
-            text = if (followed) "已关注" else "关注",
+            text = when { !followed -> "关注"; mutual -> "已互关"; else -> "已关注" },
             color = if (followed && !consistentColors) colors.onBackgroundVariant else Color.White,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Normal,
@@ -322,7 +332,7 @@ internal fun BoxScope.FullscreenTimeline(
     portrait: Boolean = false,
     chapters: List<com.aritxonly.bdfun.core.model.video.VideoChapter> = emptyList(),
     onOpenChapters: () -> Unit = {},
-    accentColor: Color = Color(0xFFFB7299),
+    accentColor: Color = themedAccent(darkSurface = true),
 ) {
     val edge = if (portrait) 14.dp else 42.dp
     // 进度：时长在上，进度条紧贴在下；竖屏全屏时底部控件整体抬高，进度条再留一点空隙。

@@ -1,9 +1,7 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.design.textFoldProgress
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,7 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import com.aritxonly.bdfun.design.revealBlur
+import com.aritxonly.bdfun.design.clipRevealHeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -66,7 +66,7 @@ internal fun CollapsibleDescription(
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val widthPx = with(density) { maxWidth.toPx() }.toInt().coerceAtLeast(1)
         // 只量高度：不再像旧实现那样把正文切成两段分别绘制。
-        val measured = remember(annotatedText, style, widthPx, text != null) {
+        val measured = remember(annotatedText, style, widthPx, text != null, measurer) {
             if (text == null) {
                 Triple(0f, 0f, false)
             } else {
@@ -74,12 +74,8 @@ internal fun CollapsibleDescription(
                     text = annotatedText, style = style, maxLines = Int.MAX_VALUE,
                     constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx),
                 )
-                val twoLine = measurer.measure(
-                    text = annotatedText, style = style, maxLines = 2,
-                    constraints = androidx.compose.ui.unit.Constraints(maxWidth = widthPx),
-                )
                 val fullPx = full.size.height.toFloat()
-                val twoPx = if (full.lineCount > 2) twoLine.size.height.toFloat() else fullPx
+                val twoPx = if (full.lineCount > 2) full.getLineBottom(1) else fullPx
                 Triple(fullPx, twoPx, full.lineCount > 2)
             }
         }
@@ -87,11 +83,7 @@ internal fun CollapsibleDescription(
         val twoLinePx = measured.second
         val hasMore = measured.third
         LaunchedEffect(hasMore) { if (hasMore) onExpandableChange() }
-        val progress by animateFloatAsState(
-            targetValue = if (expanded) 1f else 0f,
-            animationSpec = tween(420, easing = FastOutSlowInEasing),
-            label = "description_expand",
-        )
+        val progress = textFoldProgress(expanded)
         if (trailing == null) {
             CollapsibleTextOnly(
                 annotatedText = annotatedText,
@@ -135,7 +127,7 @@ private fun CollapsibleTextOnly(
         modifier = Modifier
             .fillMaxWidth()
             .height(with(density) { shownPx.toDp() })
-            .clipToBounds(),
+            .clipRevealHeight(progress),
     ) {
         // 用无界高度测量正文：完整内容照常排版，超出外层高度的部分被裁掉，
         // 所以收起时是“往上收”，不是文字先没了再缩框。
@@ -146,11 +138,12 @@ private fun CollapsibleTextOnly(
                 maxLines = Int.MAX_VALUE,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .wrapContentHeight(Alignment.Top, unbounded = true),
+                    .wrapContentHeight(Alignment.Top, unbounded = true)
+                    .revealBlur(twoLinePx, progress),
             )
         }
         // 折叠态在第二行末尾补省略号；展开过程中淡出。
-        if (hasMore) {
+        if (hasMore && progress < 1f) {
             Text(
                 text = annotatedText,
                 style = style,
@@ -158,7 +151,8 @@ private fun CollapsibleTextOnly(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .graphicsLayer { alpha = 1f - progress },
+                    .graphicsLayer { alpha = 1f - progress }
+                    .clearAndSetSemantics { },
             )
         }
     }
@@ -180,10 +174,10 @@ private fun CollapsibleDescriptionWithTrailing(
     progress: Float,
     trailing: @Composable () -> Unit,
 ) {
-    SubcomposeLayout(Modifier.fillMaxWidth().clipToBounds()) { constraints ->
+    SubcomposeLayout(Modifier.fillMaxWidth().clipRevealHeight(progress)) { constraints ->
         val width = constraints.maxWidth
         val content = subcompose("description_content") {
-            Column(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().revealBlur(twoLinePx, progress)) {
                 if (showText) {
                     Text(
                         text = annotatedText,
@@ -199,7 +193,7 @@ private fun CollapsibleDescriptionWithTrailing(
         val shownPx = twoLinePx + (fullContentPx - twoLinePx) * progress
         val shownHeight = shownPx.roundToInt().coerceAtLeast(0)
         // 折叠态第二行末尾的省略号仍然叠在正文上，不参与内容高度。
-        val ellipsis = if (hasMore) {
+        val ellipsis = if (hasMore && progress < 1f) {
             subcompose("description_ellipsis") {
                 Text(
                     text = annotatedText,
@@ -208,7 +202,8 @@ private fun CollapsibleDescriptionWithTrailing(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .graphicsLayer { alpha = 1f - progress },
+                        .graphicsLayer { alpha = 1f - progress }
+                    .clearAndSetSemantics { },
                 )
             }.first().measure(Constraints(maxWidth = width))
         } else null

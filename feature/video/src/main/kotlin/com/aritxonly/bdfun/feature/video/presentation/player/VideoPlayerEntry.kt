@@ -54,14 +54,16 @@ fun VideoPlayerEntry(
     BindPlayerDanmakuClock(playback, playing, danmakuVisible, ui, media.danmakuCid)
     BindPlayerSystemBars(presentation.fullscreen, presentation.immersiveStatusBar, ui, story || observed.portraitVideo.value)
     val outputTarget by playback.videoOutputTarget.collectAsState()
-    BindPlayerWindowBrightness(media.bvid)
+    BindPlayerWindowBrightness(media.bvid, presentation.fullscreenInfo.currentCid, presentation.pictureInPicture)
     BindPlayerHdrWindow(outputTarget?.mode ?: PlaybackVideoOutputMode.Standard)
     val visibleQualityId = outputTarget?.qualityId
     val visiblePresentation = if (media.autoQuality || visibleQualityId == media.quality?.id) presentation else {
         presentation.withQualityLabel(media.info?.qualities?.firstOrNull { it.id == visibleQualityId }?.label)
     }
-    VideoPlayerLayout(playback, observed, media, visiblePresentation, actions, ui, danmakuVisible, latencyMs, sponsor, modifier,
-        ports.render(playback, media, visiblePresentation, actions, ui), continuing)
+    androidx.compose.runtime.CompositionLocalProvider(LocalSponsorSegments provides sponsor.segments) {
+        VideoPlayerLayout(playback, observed, media, visiblePresentation, actions, ui, danmakuVisible, latencyMs, sponsor, modifier,
+            ports.render(playback, media, visiblePresentation, actions, ui), continuing)
+    }
 }
 
 private fun VideoPlayerPresentation.withQualityLabel(label: String?): VideoPlayerPresentation {

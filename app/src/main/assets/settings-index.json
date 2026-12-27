@@ -51,6 +51,10 @@
               {
                 "title": "OP 绿",
                 "value": 3
+              },
+              {
+                "title": "系统动态配色",
+                "value": 4
               }
             ]
           },
@@ -61,8 +65,8 @@
             "cloud_managed": true,
             "default": 0,
             "options": [
-              { "title": "跟随", "value": 0 },
-              { "title": "HyperOS", "value": 1 },
+              { "title": "自动", "value": 0 },
+              { "title": "HyperOS（推荐）", "value": 1 },
               { "title": "ColorOS", "value": 2 },
               { "title": "OriginOS", "value": 3 }
             ]
@@ -563,6 +567,12 @@
         "title": "后台播放",
         "settings": [
           {
+            "pref_name": "allow_concurrent_playback",
+            "type": "switch",
+            "title": "允许与其他应用同时播放",
+            "default": false
+          },
+          {
             "pref_name": "background_play",
             "type": "switch",
             "title": "后台播放",
@@ -746,6 +756,12 @@
             "storage": "none",
             "default": "",
             "visible_when": "extension:sponsor_server_url"
+          },
+          {
+            "pref_name": "dm_quick_select",
+            "type": "switch",
+            "title": "弹幕快捷选项",
+            "default": true
           },
           {
             "pref_name": "hot_danmaku",
@@ -1081,6 +1097,12 @@
       {
         "title": "关于",
         "settings": [
+          {
+            "pref_name": "legacy_launcher_icon",
+            "type": "switch",
+            "title": "使用原版桌面图标",
+            "default": false
+          },
           {
             "pref_name": "discussion",
             "type": "action",

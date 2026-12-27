@@ -2,7 +2,9 @@ package com.aritxonly.bdfun.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,37 +70,55 @@ fun VideoPlayerLayout(
         }
         if (!story && !continuing && PlayerEndState(playback, observed, media, presentation, actions.navigation, ui, ports)) return@Box
 
+        if (!story && !continuing && !presentation.pictureInPicture && !ui.fsAudioOnly.value) {
+            InitialPlaybackCover(ui, ports, fullscreenInfo.cover, playing) { playback.play() }
+        }
         if (!clearScreen) {
-            PlayerStatusOverlays(ui, fullscreen, ports.picture.playIcon, ports.feedback.buffering)
+            PlayerStatusOverlays(ui, fullscreen, ports.picture.playIcon, ports.picture.accentColor, ports.feedback.buffering)
             PlayerZoomResetOverlay(ui, fullscreen)
         }
 
+        // 半屏按钮的可见状态会保留到全屏首帧，推荐入口和未锁定的锁按钮跟随全屏工具栏显示。
+        val chromeVisible = rememberFullscreenChromeVisible(
+            fullscreen, ui.controlsVisible.value, story, ui.fsAudioOnly.value,
+        )
         androidx.compose.runtime.CompositionLocalProvider(LocalPortraitActions provides actions) {
             PlayerFullscreenOverlay(
                 media, presentation, ui, fsActions, playing, positionMs, durationMs, bufferedMs, ports,
+                chromeVisible = chromeVisible,
             )
         }
 
 // 听视频会把视频轨关掉，整屏只剩一块听视频界面，没有能看的画面，锁按钮也没有意义。
         val audioOnly by ui.fsAudioOnly
-        if (!story && !audioOnly) PlayerLockOverlay(ui, fullscreen, ports.page)
+        if (!story && !audioOnly) PlayerLockOverlay(ui, fullscreen, ports.page, chromeVisible)
         if (!clearScreen) {
             PlayerScrubOverlay(ui, fullscreen, positionMs, durationMs, bufferedMs,
                 presentation.fullscreenInfo.chapters, ports.picture.accentColor)
             if (!audioOnly && !presentation.pictureInPicture) {
                 PlayerSeekFeedback(ui, fullscreen, durationMs, ports.feedback.seekThumbnail)
             }
-            PlayerSubtitleLayer(fullscreenInfo, fullscreen, ui, positionMs)
+            PlayerSubtitleLayer(fullscreenInfo, fullscreen, ui, playback, playing, positionMs)
+            PlayerForegroundOverlays(playback, observed, media, presentation, actions, fsActions, ui, ports,
+                danmakuVisible, story, chromeVisible)
         }
+    }
+}
 
-        if (!clearScreen) {
-            PlayerInlineControls(playback, observed, presentation, actions, fsActions, ui, ports)
-            PlayerInlineAudio(playback, observed, presentation, fsActions, ui, ports)
-            PlayerDanmakuInputOverlay(fullscreen, danmaku, ui, ports.danmakuComposer)
-            ports.inlineMore()
-        }
-        if (!presentation.pictureInPicture && !clearScreen) ports.danmakuOverlays(this, danmakuVisible)
-        if (!story) FullscreenRecommendations(media, presentation, actions.navigation, ui, ports)
+@Composable
+private fun BoxScope.PlayerForegroundOverlays(
+    playback: VideoPlaybackPlatform, observed: PlayerObservedStateHolder,
+    media: VideoMediaInput, presentation: VideoPlayerPresentation, actions: VideoPlayerActions,
+    fsActions: FullscreenActions, ui: VideoPlayerUiStateHolder, ports: PlayerRenderPorts,
+    danmakuVisible: Boolean, story: Boolean, chromeVisible: Boolean,
+) {
+    PlayerInlineControls(playback, observed, presentation, actions, fsActions, ui, ports)
+    PlayerInlineAudio(playback, observed, presentation, fsActions, ui, ports)
+    PlayerDanmakuInputOverlay(presentation.fullscreen, media.danmaku, ui, ports.danmakuComposer)
+    ports.inlineMore()
+    if (!presentation.pictureInPicture) ports.danmakuOverlays(this, danmakuVisible)
+    if (!story && (chromeVisible || ui.recommendationDrawer.active)) {
+        FullscreenRecommendations(media, presentation, actions.navigation, ui, ports)
     }
 }
 
@@ -153,4 +173,23 @@ private fun BindPlayerOverlayBackHandling(ui: VideoPlayerUiStateHolder, fullscre
         }
     }
 
+}
+
+@Composable
+private fun InitialPlaybackCover(
+    ui: VideoPlayerUiStateHolder, ports: PlayerRenderPorts, cover: String, playing: Boolean, play: () -> Unit,
+) {
+    val key = ui.waitingForPlay.value ?: return
+    if (playing) {
+        SideEffect { if (ui.waitingForPlay.value == key) ui.waitingForPlay.value = null }
+        return
+    }
+    Box(Modifier.fillMaxSize().background(BdFunPalette.DarkPage).clickable(onClickLabel = "播放视频") {
+        ui.waitingForPlay.value = null
+        play()
+    }, contentAlignment = androidx.compose.ui.Alignment.Center) {
+        ports.cover(cover, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(BdFunPalette.DarkPage.copy(alpha = .28f)))
+        com.aritxonly.bdfun.design.PlayGlyph(ports.picture.playIcon, androidx.compose.ui.graphics.Color.White, size = 54.dp)
+    }
 }

@@ -65,7 +65,7 @@ private fun fullscreenPlayerInfo(content: VideoPlayerContent): FullscreenPlayerI
         interaction = FullscreenInteractionInfo(
             coins = state.coinCount,
             coined = state.coined,
-            followed = state.followed,
+            relation = state.relation,
             liked = state.liked,
             likeCount = state.likeCount,
             replyCount = detail?.reply ?: 0L,
@@ -85,6 +85,7 @@ private fun fullscreenPlayerInfo(content: VideoPlayerContent): FullscreenPlayerI
             subtitles = metadata.subtitles,
             selectedSubtitle = metadata.selectedSubtitle,
             subtitleCues = metadata.subtitleCues,
+            subtitleLoading = metadata.subtitleLoading, subtitleError = metadata.subtitleError,
             danmakuItems = content.danmaku,
             // 评论身份跟详情页评论 tab 同源：PGC 用当前集 aid，UGC 用稿件 aid。
             comments = FullscreenCommentIdentity(

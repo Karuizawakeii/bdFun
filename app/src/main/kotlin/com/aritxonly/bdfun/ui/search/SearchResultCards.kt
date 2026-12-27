@@ -225,7 +225,7 @@ private fun SearchResultInfo(
                 modifier = Modifier.fillMaxWidth().padding(end = if (hasMore) 24.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                UpBadge()
+                if (viewedAt > 0L && video.recommendationEpisodeId > 0L) RoleBadge("剧名") else UpBadge()
                 Spacer(Modifier.width(5.dp))
                 Text(video.ownerName, color = colors.onBackgroundVariant, fontSize = 11.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)

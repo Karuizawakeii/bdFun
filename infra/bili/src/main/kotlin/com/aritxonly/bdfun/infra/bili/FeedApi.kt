@@ -86,6 +86,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
             "source=${if (web) "web" else "app"} count=${primary.size} " +
                 "first=${primary.firstOrNull()?.bvid}",
         )
+        prefetchVideoDimensions(primary)
         return@withContext primary
     }
 
@@ -107,6 +108,7 @@ internal suspend fun BiliApiContext.recommend(freshIndex: Int = 1, web: Boolean 
             "source=${if (web) "web->app-fallback" else "app->web-fallback"} " +
                 "count=${fallback.size} first=${fallback.firstOrNull()?.bvid}",
         )
+        prefetchVideoDimensions(fallback)
         return@withContext fallback
     }
     if (primaryError != null) throw primaryError
@@ -132,36 +134,7 @@ internal suspend fun BiliApiContext.webRecommend(freshIndex: Int): List<VideoIte
 
 internal suspend fun BiliApiContext.appRecommend(freshIndex: Int): List<VideoItem> {
     // App 推荐域名是 app.bilibili.com；用 api.bilibili.com 会 404，随后悄悄退回 Web 推荐。
-    // 参数与请求头按 PiliPlus 的 rcmdVideoListApp 配置。
-    val params = mutableMapOf(
-        "build" to "8430300",
-        "c_locale" to "zh_CN",
-        "channel" to "master",
-        "column" to "2",
-        "device" to "phone",
-        "device_name" to "android",
-        "device_type" to "0",
-        "disable_rcmd" to "0",
-        "flush" to "8",
-        "fnval" to "976",
-        "fnver" to "0",
-        "force_host" to "2",
-        "fourk" to "1",
-        "guidance" to "1",
-        "https_url_req" to "1",
-        "idx" to freshIndex.toString(),
-        "mobi_app" to "android_i",
-        "network" to "wifi",
-        "platform" to "android",
-        "player_net" to "1",
-        "pull" to if (freshIndex == 0) "true" else "false",
-        "qn" to "32",
-        "recsys_mode" to "0",
-        "s_locale" to "zh_CN",
-        "splash_id" to "",
-        "statistics" to BILI_APP_STATISTICS,
-        "voice_balance" to "0",
-    )
+    val params = homeAppParams(freshIndex)
     // 与 PiliPlus 的 AccountManager 一致：带可用 access_key 并签名。
     signAppParams(params)
     val data = dataRequest(
@@ -249,7 +222,9 @@ internal suspend fun BiliApiContext.popular(page: Int = 1): PopularPage = withCo
         "/x/web-interface/popular",
         mapOf("pn" to page.toString(), "ps" to "20"),
     )
-    readPopularPage(data)
+    val pageData = readPopularPage(data)
+    prefetchVideoDimensions(pageData.videos)
+    pageData
 }
 
 internal suspend fun BiliApiContext.ranking(rid: Int = 0): List<VideoItem> = withContext(Dispatchers.IO) {
@@ -264,3 +239,34 @@ internal suspend fun BiliApiContext.ranking(rid: Int = 0): List<VideoItem> = wit
 
 internal fun BiliApiContext.parseFeedVideo(item: JSONObject): VideoItem? =
     readFeedVideo(item)?.let { mapFeedVideo(it, ::cleanHtml) }
+
+// 与 BiliRecoStudy 的首页请求一致，独立于 Story 等其他业务的客户端参数。
+internal fun homeAppParams(freshIndex: Int) = mutableMapOf(
+        "build" to "9170300",
+        "c_locale" to "zh_CN",
+        "channel" to "master",
+        "column" to "2",
+        "device" to "phone",
+        "device_name" to "android",
+        "device_type" to "0",
+        "disable_rcmd" to "0",
+        "flush" to "8",
+        "fnval" to "976",
+        "fnver" to "0",
+        "force_host" to "2",
+        "fourk" to "1",
+        "guidance" to "1",
+        "https_url_req" to "1",
+        "idx" to freshIndex.toString(),
+        "mobi_app" to "android_hd",
+        "network" to "wifi",
+        "platform" to "android",
+        "player_net" to "1",
+        "pull" to if (freshIndex == 0) "true" else "false",
+        "qn" to "32",
+        "recsys_mode" to "0",
+        "s_locale" to "zh_CN",
+        "splash_id" to "",
+        "statistics" to """{"appId":5,"platform":3,"version":"9.17.0","abtest":""}""",
+        "voice_balance" to "0",
+    )

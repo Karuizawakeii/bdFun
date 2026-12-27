@@ -60,7 +60,7 @@ internal fun SettingsCategoryList(session: SettingsBrowserSession, modifier: Mod
                         if (entry.route == "settings/about") {
                             item("donation") {
                                 TeakNavigationPreference(title = "捐赠",
-                                    startAction = { SettingsCategoryIcon(iconName = "BankCards", color = "#FF6A3D") },
+                                    startAction = { SettingsCategoryIcon(iconName = "Financial", color = "#FF6A3D") },
                                     onClick = { runtime.navigation.onAbout(SettingsDestination.Donation) })
                             }
                         }

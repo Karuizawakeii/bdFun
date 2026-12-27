@@ -1,5 +1,6 @@
 package com.aritxonly.bdfun.ui
 
+import com.aritxonly.bdfun.feature.video.application.AuthorRelation
 import com.aritxonly.bdfun.core.model.library.FavoriteFolder
 import com.aritxonly.bdfun.core.model.video.DanmakuItem
 import com.aritxonly.bdfun.core.model.video.Quality
@@ -7,6 +8,7 @@ import com.aritxonly.bdfun.core.model.video.SubtitleCue
 import com.aritxonly.bdfun.core.model.video.SubtitleTrack
 import com.aritxonly.bdfun.core.model.video.VideoPage
 import com.aritxonly.bdfun.core.model.video.VideoChapter
+import com.aritxonly.bdfun.core.model.video.VideoItem
 
 enum class FullscreenPanel {
     None,
@@ -31,13 +33,14 @@ data class FullscreenPlayerInfo(
     val interaction: FullscreenInteractionInfo,
     val media: FullscreenMediaInfo,
     val chapters: List<VideoChapter> = emptyList(),
+    val localNext: VideoItem? = null,
 ) {
     val title get() = video.title
     val author get() = video.author
     val authorFace get() = video.authorFace
     val onlineText get() = video.onlineText
     val onlineCount get() = video.onlineCount
-    val followed get() = interaction.followed
+    val followed get() = interaction.relation.followed
     val liked get() = interaction.liked
     val likeCount get() = interaction.likeCount
     val replyCount get() = interaction.replyCount
@@ -58,6 +61,8 @@ data class FullscreenPlayerInfo(
     val subtitles get() = media.subtitles
     val selectedSubtitle get() = media.selectedSubtitle
     val subtitleCues get() = media.subtitleCues
+    val subtitleLoading get() = media.subtitleLoading
+    val subtitleError get() = media.subtitleError
     val danmakuItems get() = media.danmakuItems
     /** 全屏评论面板用的稿件身份：评论 oid 与标题都从这里取。 */
     val comments get() = media.comments
@@ -91,7 +96,7 @@ data class FullscreenVideoInfo(
 )
 
 data class FullscreenInteractionInfo(
-    val followed: Boolean = false,
+    val relation: AuthorRelation = AuthorRelation(),
     val liked: Boolean,
     val likeCount: Long,
     val replyCount: Long,
@@ -116,6 +121,7 @@ data class FullscreenMediaInfo(
     val subtitles: List<SubtitleTrack>,
     val selectedSubtitle: SubtitleTrack?,
     val subtitleCues: List<SubtitleCue>,
+    val subtitleLoading: Boolean = false, val subtitleError: String? = null,
     val danmakuItems: List<DanmakuItem> = emptyList(),
     val comments: FullscreenCommentIdentity,
 )
@@ -203,6 +209,7 @@ class FullscreenActions(
     val onSpeedSelected get() = playback.onSpeedSelected
     val onPageSelected get() = navigation.onPageSelected
     val onSubtitleSelected get() = playback.onSubtitleSelected
+    val onRetrySubtitles get() = playback.onRetrySubtitles
     val onSendDanmaku get() = social.onSendDanmaku
     val onToggleDanmaku get() = playback.onToggleDanmaku
     val onAddWatchLater get() = social.onAddWatchLater
@@ -250,6 +257,7 @@ data class FullscreenTransportActions(
     val onSubtitleSelected: (SubtitleTrack?) -> Unit,
     val onToggleDanmaku: () -> Unit,
     val onSeekRelative: (Long) -> Unit,
+    val onRetrySubtitles: () -> Unit = {},
 )
 
 data class FullscreenPreferenceActions(

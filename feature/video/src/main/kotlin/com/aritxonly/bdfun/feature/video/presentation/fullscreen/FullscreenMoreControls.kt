@@ -24,7 +24,7 @@ import com.kyant.shapes.Capsule
 import kotlin.math.roundToInt
 
 @Composable
-internal fun MoreIconSwitchRow(
+fun MoreIconSwitchRow(
     label: String,
     checked: Boolean,
     accentColor: Color,
@@ -48,7 +48,7 @@ internal fun MoreIconSwitchRow(
 }
 
 @Composable
-internal fun MoreIconChoiceRow(
+fun MoreIconChoiceRow(
     label: String,
     value: String,
     glyph: @Composable () -> Unit,

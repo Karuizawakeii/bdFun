@@ -13,7 +13,8 @@ class LibraryLifetimeTest {
         val calls=mutableListOf<String>()
         var hook:suspend (String)->Unit={}
         val videos=(1..2).map { VideoItem("BV$it",it.toLong(),"title","","UP","",0,0,0,10,0) }
-        val entries=(1..2).map { HistoryItem("BV$it","title","","UP",0,0,10,aid=it.toLong()) }
+        val entries=(1..2).map { HistoryItem("BV$it","title","","UP",0,0,10,
+            source=com.aritxonly.bdfun.core.model.library.HistoryItemSource(aid=it.toLong())) }
         private suspend fun hit(key:String) { calls+=key; hook(key) }
         override suspend fun folders():Outcome<List<FavoriteFolder>> { hit("folders"); return Outcome.Success(listOf(FavoriteFolder(1,"source",2,""),FavoriteFolder(2,"target",2,""))) }
         override suspend fun videos(folderId:Long,page:Int):Outcome<Pair<List<VideoItem>,Boolean>> { hit("videos"); return Outcome.Success(videos to true) }
@@ -25,6 +26,23 @@ class LibraryLifetimeTest {
         override suspend fun deleteHistory(aid:Long):Outcome<Boolean> { hit("deleteHistory"); return Outcome.Success(true) }
         override suspend fun deleteWatchLater(aid:Long):Outcome<Boolean> { hit("deleteLater"); return Outcome.Success(true) }
     }
+    @Test fun historyRowsAndNextCursorAreAvailableBeforeMetricsFinish() = runBlocking {
+        val fake = Fake()
+        val holder = LibraryStateHolder(fake, deleteWait = {})
+        val gate = CompletableDeferred<Unit>()
+        fake.hook = { if (it == "enrich") gate.await() }
+        val first = launch(start = CoroutineStart.UNDISPATCHED) { holder.loadHistory() }
+        assertEquals(fake.entries, holder.state.value.history.entries)
+        assertFalse(holder.state.value.loading[1] == true)
+        holder.loadMoreHistory()
+        assertEquals(2, fake.calls.count { it == "history" })
+        assertFalse(holder.state.value.history.hasMore)
+        gate.complete(Unit)
+        first.join()
+        assertFalse(holder.state.value.history.hasMore)
+        assertEquals(fake.entries, holder.state.value.history.entries)
+    }
+
     @Test fun closedControllerCannotStartAnyFutureRequest() = runBlocking {
         val fake=Fake(); val h=LibraryStateHolder(fake, deleteWait = {}); h.close(); val closed=h.state.value
         h.loadFavorites(); h.loadFolder(0); h.loadMoreFolders(); h.loadHistory(); h.loadMoreHistory(); h.loadWatchLater()

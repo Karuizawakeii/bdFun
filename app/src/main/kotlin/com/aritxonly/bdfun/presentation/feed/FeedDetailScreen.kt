@@ -1,12 +1,15 @@
 package com.aritxonly.bdfun
 
-import androidx.activity.compose.BackHandler
+import com.aritxonly.bdfun.ui.OneTakeBackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.aritxonly.bdfun.feature.feed.application.FeedDetailUiState
 import com.aritxonly.bdfun.ui.CommentScreen
 import com.aritxonly.bdfun.ui.CommentScreenRequest
 import com.aritxonly.bdfun.ui.CommentScreenLayout
+import com.aritxonly.bdfun.ui.CommentScreenInsets
+import com.aritxonly.bdfun.ui.rememberStatusBarTop
+import com.aritxonly.teakui.chrome.TeakChromeDefaults
 
 @Composable
 internal fun FeedDetailScreen(
@@ -14,7 +17,7 @@ internal fun FeedDetailScreen(
     commentRoot: Long = 0L, commentTarget: Long = 0L, commentScrollRequest: Int = 0,
 ) {
     val detail = snapshot.detail
-    BackHandler(onBack = onBack)
+    OneTakeBackHandler(onBack = onBack)
     CommentScreen(
             request = CommentScreenRequest(
                 aid = detail.id.toLongOrNull() ?: 0L,
@@ -35,8 +38,8 @@ internal fun FeedDetailScreen(
             // 和视频页评论区完全同一套：平铺、无圆角卡片、同样的间距和骨架屏。
             layout = CommentScreenLayout(
                 bare = true,
-                topInset = 4.dp,
-                bottomPadding = 96.dp,
+                insets = CommentScreenInsets(top = 4.dp,
+                    refreshIndicatorTop = rememberStatusBarTop() + TeakChromeDefaults.TopBarHeight + TeakChromeDefaults.LargeTitleTopSpacer),
                 trackBackProgress = true,
                 flatList = true,
                 compactHeaderSpacing = true,

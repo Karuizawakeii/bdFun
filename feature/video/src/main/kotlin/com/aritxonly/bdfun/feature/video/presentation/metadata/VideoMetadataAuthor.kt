@@ -39,7 +39,7 @@ internal fun VideoMetadataAuthor(content: VideoMetadataContent, interaction: com
             content.detail?.ownerName ?: content.video.ownerName,
             content.detail?.ownerFace ?: content.video.ownerFace,
             videoAuthorSummary(content.upFollowers, content.upVideos, content.detail),
-            interaction.followed, content.upFollowers, content.upVideos,
+            interaction.followed, content.upFollowers, content.upVideos, interaction.mutual,
         ),
         palette = VideoAuthorPalette(colors.onBackground, colors.onBackgroundVariant,
             colors.surfaceContainerHigh, appearance.accentColor),
@@ -56,7 +56,7 @@ internal fun videoAuthorSummary(followers: Long, videos: Long, detail: VideoDeta
 
 internal data class VideoAuthorIdentity(
     val name: String, val face: String, val summary: String, val followed: Boolean,
-    val followers: Long = 0, val videos: Long = 0,
+    val followers: Long = 0, val videos: Long = 0, val mutual: Boolean = false,
 )
 internal data class VideoAuthorPalette(val text: Color, val secondary: Color, val surface: Color, val accent: Color)
 
@@ -124,6 +124,7 @@ internal fun VideoAuthorRow(
         }
         Spacer(Modifier.width(10.dp))
         com.aritxonly.bdfun.design.FollowChip(
+            label = when { !identity.followed -> "关注"; identity.mutual -> "已互关"; else -> "已关注" },
             followed = identity.followed, surface = palette.surface, accent = palette.accent,
             secondary = palette.secondary, onClick = { tapFeedback(); onFollow() },
         )

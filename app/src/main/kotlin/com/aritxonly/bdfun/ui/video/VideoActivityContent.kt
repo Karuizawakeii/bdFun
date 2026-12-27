@@ -23,6 +23,7 @@ import com.aritxonly.bdfun.TeakOneTake
 import com.aritxonly.bdfun.VideoActivity
 import com.aritxonly.bdfun.appPageBackground
 import com.aritxonly.bdfun.core.domain.resolveDarkTheme
+import com.aritxonly.bdfun.rememberAppThemeColors
 import com.aritxonly.bdfun.discardTransitionParents
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.core.navigation.Route
@@ -129,7 +130,9 @@ private fun VideoBrowsingScene(
     val portrait = LocalPortraitMode.current?.active == true
     val fullscreen = portrait || page.playerUi.fullscreen || pipMode
     val transitionAlpha = rememberManualProgress(if (fullscreen) 0f else 1f, 200f)
-    val alpha = if (portrait) 0f else transitionAlpha
+    // 进入全屏时详情渐变和 Tab 必须立刻消失，不能跟着过渡在播放器上闪一下；
+    // 只有退出全屏才播放 200ms 淡入。
+    val alpha = if (portrait || fullscreen) 0f else transitionAlpha
     val pager = androidx.compose.foundation.pager.rememberPagerState(
         initialPage = if (scene.commentRequest.first > 0L) 1 else 0, pageCount = { 2 },
     )
@@ -204,7 +207,8 @@ private fun VideoBrowsingScene(
 private fun rememberVideoBrowsingContentBackdrop(settings: SettingsBindings): top.yukonga.miuix.kmp.blur.LayerBackdrop {
     // Tab 只采播放器下方的内容，避免整个视频层参与离屏合成。
     val dark = resolveDarkTheme(settings.darkMode, isSystemInDarkTheme(), playbackPage = true)
-    val contentBackground = appPageBackground(dark)
+    val colors = rememberAppThemeColors(settings, dark)
+    val contentBackground = if (colors.useGeneratedPalette) colors.material.background else appPageBackground(dark)
     return top.yukonga.miuix.kmp.blur.rememberLayerBackdrop {
         drawRect(contentBackground)
         drawContent()
@@ -232,7 +236,7 @@ private fun rememberRelatedVideoTransition(
     onOpen: (VideoBrowsingState) -> Unit,
 ): (VideoItem, Rect?, Float, Boolean) -> Unit {
     var opening by remember { mutableStateOf(false) }
-    // 厂商相关推荐转场会保留父 Activity，返回父页时组合不会重建，
+    // 相关推荐转场会保留父 Activity，返回父页时组合不会重建，
     // 这里必须在重新可见时解锁，否则父页的相关推荐再也点不动。
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {

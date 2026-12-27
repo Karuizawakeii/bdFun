@@ -8,6 +8,3 @@
 -dontwarn okio.**
 -dontwarn coil.**
 -dontwarn androidx.media3.**
-
-# ColorOS supplies this compile-only SDK on supported devices.
--dontwarn com.oplus.animation.**

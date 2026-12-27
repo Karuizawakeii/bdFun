@@ -22,7 +22,11 @@ internal fun SettingsScreen(settings: SettingsBindings, navigation: SettingsNavi
     val pickWallpaper = rememberSettingsWallpaperPicker(settings)
     val runtime = SettingsPageRuntime(settings, cdn, cdnState, navigation, scope, pickWallpaper, dependencies.mineLayout, extensions)
     val browser = rememberSettingsBrowser()
-    SettingsBrowser(indexed, runtime, loggedIn, browser)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val smaller = remember(density) { androidx.compose.ui.unit.Density(density.density, density.fontScale * 15.5f / 16f) }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides smaller) {
+        SettingsBrowser(indexed, runtime, loggedIn, browser)
+    }
 }
 
 @Composable

@@ -9,14 +9,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+data class AuthorRelation(val followed: Boolean = false, val mutual: Boolean = false)
+
 data class VideoInteractionState(
     val detail: VideoDetail? = null,
     val liked: Boolean = false, val disliked: Boolean = false, val likeCount: Long = 0,
     val coined: Boolean = false, val coinCount: Long = 0,
     val favorited: Boolean = false, val favoriteCount: Long = 0, val shareCount: Long = 0,
-    val followed: Boolean = false,
+    val relation: AuthorRelation = AuthorRelation(),
     val favorites: VideoFavoriteState = VideoFavoriteState(), val busy: Boolean = false,
 ) {
+    val followed get() = relation.followed
+    val mutual get() = relation.mutual
     val season get() = favorites.season
     val seasonFav get() = season.selected
     val seasonFavBusy get() = season.busy
@@ -42,18 +46,41 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
     val state = mutableState.asStateFlow()
     private var revision = 0L
     private var relationRevision = 0L
+    private var actionRelationRevision = 0L
+    private var favoriteReadRevision = 0L
     private var seasonFavoriteRevision = 0L
 
     fun bind(detail: VideoDetail) {
         if (mutableState.value.detail?.bvid == detail.bvid) return
         revision++
         relationRevision++
+        actionRelationRevision++
+        favoriteReadRevision++
         seasonFavoriteRevision++
         mutableState.value = VideoInteractionState(
             detail, detail.liked, false, detail.like, detail.coined, detail.coin,
-            detail.favorited, detail.favorite, detail.share, detail.isFollowed,
+            detail.favorited, detail.favorite, detail.share, AuthorRelation(detail.isFollowed),
         )
     }
+
+    suspend fun loadVideoRelation() {
+        if (mutableState.value.busy) return
+        val detail = mutableState.value.detail ?: return
+        if (detail.isPgc || detail.aid <= 0) return
+        val version = revision
+        val readVersion = ++actionRelationRevision
+        val seasonVersion = seasonFavoriteRevision
+        val result = repository.videoRelation(detail.aid, detail.bvid)
+        if (version == revision && readVersion == actionRelationRevision && result is Outcome.Success) {
+            val relation = result.value
+            mutableState.update { it.copy(liked = relation.liked, disliked = relation.disliked,
+                coined = relation.coined, favorited = relation.favorited,
+                favorites = if (detail.ugcSeasonId > 0 && relation.seasonFavorite != null && seasonVersion == seasonFavoriteRevision)
+                    it.favorites.copy(season = it.season.copy(selected = relation.seasonFavorite)) else it.favorites) }
+        }
+    }
+
+    fun invalidateVideoRelation() { actionRelationRevision++ }
 
     fun clearSeasonFavorite() {
         seasonFavoriteRevision++
@@ -92,8 +119,8 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
     }
 
     fun relationToken(): Long = relationRevision
-    fun restoreFollowed(value: Boolean, token: Long) {
-        if (token == relationRevision) mutableState.update { it.copy(followed = value) }
+    fun restoreFollowed(value: Boolean, token: Long, mutual: Boolean = false) {
+        if (token == relationRevision) mutableState.update { it.copy(relation = AuthorRelation(value, mutual)) }
     }
 
     suspend fun loadFavorites() {
@@ -101,24 +128,24 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
         val detail = initial.detail ?: return
         if (initial.favoritesLoading || initial.favoritesLoaded) return
         val version = revision
+        val readVersion = ++favoriteReadRevision
         mutableState.update { it.copy(
             favorites = it.favorites.copy(
                 favoritesLoading = true,
             ),
         ) }
         try {
-            val folders = repository.folders()
+            val folders = repository.videoFolders(detail.aid)
             if (folders !is Outcome.Success) return
-            val ids = repository.folderIds(detail.aid)
-            if (version == revision) mutableState.update { it.copy(
+            if (version == revision && readVersion == favoriteReadRevision) mutableState.update { it.copy(
                 favorites = it.favorites.copy(
-                    folders = folders.value,
-                    folderIds = (ids as? Outcome.Success)?.value.orEmpty(),
+                    folders = folders.value.folders,
+                    folderIds = folders.value.selected,
                     favoritesLoaded = true,
                 ),
             ) }
         } finally {
-            if (version == revision) mutableState.update { it.copy(
+            if (version == revision && readVersion == favoriteReadRevision) mutableState.update { it.copy(
                 favorites = it.favorites.copy(
                     favoritesLoading = false,
                 ),
@@ -142,7 +169,7 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
 
     suspend fun toggleFollow(mid: Long): String? {
         relationRevision++
-        return optimistic({ it.copy(followed = !it.followed) },
+        return optimistic({ it.copy(relation = it.relation.copy(followed = !it.followed)) },
             { repository.follow(mid, it.followed) },
             { if (it.followed) "关注成功" else "已取消关注" }, "操作失败")
     }
@@ -156,6 +183,7 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
         val before = mutableState.value
         if (before.detail == null || before.busy) return null
         val version = revision
+        actionRelationRevision++
         val next = transform(before)
         mutableState.value = next.copy(busy = true)
         try {
@@ -177,6 +205,7 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
         val before = mutableState.value
         if (before.busy || before.detail == null) return null
         val version = revision
+        actionRelationRevision++
         mutableState.update { it.copy(busy = true) }
         try { return action(before, version).takeIf { version == revision } }
         finally { if (version == revision) mutableState.update { it.copy(
@@ -242,10 +271,10 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
         var ok = true
         val applied = current.toMutableSet()
         for (id in added) {
-            if (repository.setFavorite(aid, id, true) is Outcome.Failure) ok = false else applied += id
+            if (repository.setFavorite(aid, id, true) != Outcome.Success(true)) ok = false else applied += id
         }
         for (id in removed) {
-            if (repository.setFavorite(aid, id, false) is Outcome.Failure) ok = false else applied -= id
+            if (repository.setFavorite(aid, id, false) != Outcome.Success(true)) ok = false else applied -= id
         }
         if (version == revision) {
             val countDelta = when {
@@ -266,58 +295,56 @@ class VideoInteractionStateHolder(private val repository: VideoActionsRepository
 
     suspend fun removeFavorites(): String? = perform { before, version ->
         val aid = before.detail!!.aid
-        val ids = before.folderIds.ifEmpty { (repository.folderIds(aid) as? Outcome.Success)?.value.orEmpty() }
-        if (ids.isEmpty()) return@perform "取消收藏失败"
-        val result = repository.removeFavorites(aid, ids)
-        var anyOk = result is Outcome.Success
-        if (!anyOk) {
-            // 保持旧版批量失败时逐夹回退的顺序，取消不会被解释为成功。
-            ids.forEach { if (repository.setFavorite(aid, it, false) is Outcome.Success) anyOk = true }
+        val ids = before.folderIds.ifEmpty {
+            when (val folders = repository.videoFolders(aid)) {
+                is Outcome.Success -> folders.value.selected
+                is Outcome.Failure -> return@perform folders.error.messageOr("获取收藏夹失败")
+            }
         }
-        if (anyOk && version == revision) {
-            mutableState.update { it.copy(
-                favorites = it.favorites.copy(
-                    folderIds = emptySet(),
-                ),
-                favorited = false,
-                favoriteCount = (it.favoriteCount - 1).coerceAtLeast(0),
-            ) }
-            "已取消收藏"
-        } else "取消收藏失败：${(result as? Outcome.Failure)?.error?.messageOr("未知错误") ?: "未知错误"}"
+        if (version != revision) return@perform null
+        if (ids.isEmpty()) return@perform "未查到该视频所在的收藏夹，请稍后重试"
+        // 取消期间，较早发起的预取不能再写回旧勾选。
+        favoriteReadRevision++
+        mutableState.update { it.copy(favorites = it.favorites.copy(favoritesLoading = false)) }
+        val result = repository.removeFavorites(aid, ids)
+        val remaining = mutableSetOf<Long>()
+        if (result is Outcome.Failure) {
+            for (id in ids) {
+                if (version != revision) return@perform null
+                if (repository.setFavorite(aid, id, false) != Outcome.Success(true)) remaining += id
+            }
+            if (remaining.size == ids.size) return@perform "取消收藏失败：${result.error.messageOr("未知错误")}"
+        }
+        if (version != revision) return@perform null
+        mutableState.update { it.copy(
+            favorites = it.favorites.copy(folderIds = remaining),
+            favorited = remaining.isNotEmpty(),
+            favoriteCount = if (remaining.isEmpty()) (it.favoriteCount - 1).coerceAtLeast(0) else it.favoriteCount,
+        ) }
+        if (remaining.isEmpty()) "已取消收藏" else "部分收藏夹取消失败"
     }
 
-    suspend fun tripleAction(): String? = perform { before, version ->
-        val aid = before.detail!!.aid
-        var ok = true
-        if (!before.liked) {
-            val result = repository.like(aid, true)
-            if (result is Outcome.Success && version == revision) mutableState.update {
-                it.copy(liked = true, likeCount = it.likeCount + 1, disliked = false)
-            } else ok = false
+    suspend fun tripleAction(onSuccess: () -> Unit = {}): String? = perform { before, version ->
+        when (val result = repository.triple(before.detail!!.aid)) {
+            is Outcome.Failure -> "一键三连失败：${result.error.messageOr("未知错误")}"
+            is Outcome.Success -> {
+                val value = result.value
+                if (version == revision && value.favorite) favoriteReadRevision++
+                if (version == revision) mutableState.update {
+                    it.copy(favorites = if (value.favorite) it.favorites.copy(folderIds = emptySet(), favoritesLoaded = false, favoritesLoading = false) else it.favorites,
+                        liked = it.liked || value.like,
+                        likeCount = it.likeCount + if (value.like && !it.liked) 1 else 0,
+                        disliked = if (value.like) false else it.disliked,
+                        coined = it.coined || value.coin,
+                        coinCount = it.coinCount + if (value.coin && !it.coined) value.multiply else 0,
+                        favorited = it.favorited || value.favorite,
+                        favoriteCount = it.favoriteCount + if (value.favorite && !it.favorited) 1 else 0)
+                }
+                val complete = (before.liked || value.like) && (before.coined || value.coin) &&
+                    (before.favorited || value.favorite)
+                if (complete && version == revision) onSuccess()
+                if (complete) "已一键三连" else "一键三连部分失败"
+            }
         }
-        if (version != revision) return@perform ""
-        if (!before.coined) {
-            val result = repository.coin(aid, 2)
-            if (result is Outcome.Success && version == revision) mutableState.update {
-                it.copy(coined = true, coinCount = it.coinCount + 2)
-            } else ok = false
-        }
-        if (version != revision) return@perform ""
-        if (!before.favorited) {
-            val folder = before.folders.firstOrNull() ?: (repository.folders() as? Outcome.Success)?.value?.firstOrNull()
-            if (folder != null && version == revision) {
-                val result = repository.setFavorite(aid, folder.id, true)
-                if (result is Outcome.Success && version == revision) mutableState.update {
-                    it.copy(
-                        favorited = true,
-                        favorites = it.favorites.copy(
-                            folderIds = it.folderIds + folder.id,
-                        ),
-                        favoriteCount = it.favoriteCount + 1,
-                    )
-                } else ok = false
-            } else ok = false
-        }
-        if (ok) "已一键三连" else "一键三连部分失败"
     }
 }
