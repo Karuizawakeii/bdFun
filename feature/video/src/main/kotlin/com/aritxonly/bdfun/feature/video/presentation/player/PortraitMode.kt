@@ -7,9 +7,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 class PortraitMode(
     val bottomLift: Boolean,
-    val search: () -> Unit,
     /** 普通视频页（详情页点「竖屏」进入）保留当前页直连输出；竖屏信息流入口仍走图层合成。 */
     val enteredFromDetail: Boolean = true,
+    val search: () -> Unit,
 ) {
     var directExit: (() -> Unit)? = null
     var showEntry by mutableStateOf(true)
