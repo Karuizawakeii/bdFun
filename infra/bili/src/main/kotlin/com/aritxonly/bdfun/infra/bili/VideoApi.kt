@@ -279,7 +279,6 @@ internal suspend fun BiliApiContext.danmakuXml(cid: Long): List<DanmakuItem> = w
  * 空降助手：从 BilibiliSponsorBlock 官方节点拉取当前视频的片段。
  * 只在视频页进入时请求一次，结果缓存在内存里，不参与每帧逻辑。
  */
-
 internal suspend fun BiliApiContext.sponsorSegments(
     bvid: String,
     cid: Long,
@@ -312,7 +311,6 @@ internal suspend fun BiliApiContext.sponsorSegments(
 
 private const val SPONSOR_REQUEST_TIMEOUT_MS = 6_000L
 private const val SPONSOR_PROBE_TIMEOUT_MS = 4_000L
-
 /** 服务器状态：只探测健康检查端点，不拉片段，避免设置页打开时产生大请求。 */
 internal suspend fun BiliApiContext.sponsorServerProbe(base: String): SponsorServerProbe? = withContext(Dispatchers.IO) {
     val started = System.nanoTime()

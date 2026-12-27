@@ -95,17 +95,24 @@ internal fun PortraitVideoPager(
         ) { index ->
             if (active && kotlin.math.abs(index - shown) > 1) return@VerticalPager
             if (active && index == items.size && items.isNotEmpty()) {
-                Box(Modifier.fillMaxSize().background(Color.Black).clickable(enabled = !mode.uiHidden) { retry++ },
-                    contentAlignment = Alignment.Center) {
-                    if (mode.uiHidden) {
-                        PortraitClearScreenButton(onExit)
-                    } else {
-                        Text(if (appendFailed) "加载失败，点击重试" else "正在加载…", color = Color.White)
-                    }
-                }
+                PortraitLoadingPage(mode, onExit, appendFailed) { retry++ }
             } else {
                 PortraitPage(items.getOrNull(index), mode, active, index == shown, video.bvid, settings, content)
             }
+        }
+    }
+}
+
+@Composable
+private fun PortraitLoadingPage(
+    mode: PortraitMode, onExit: () -> Unit, appendFailed: Boolean, onRetry: () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(Color.Black).clickable(enabled = !mode.uiHidden, onClick = onRetry),
+        contentAlignment = Alignment.Center) {
+        if (mode.uiHidden) {
+            PortraitClearScreenButton(onExit)
+        } else {
+            Text(if (appendFailed) "加载失败，点击重试" else "正在加载…", color = Color.White)
         }
     }
 }
