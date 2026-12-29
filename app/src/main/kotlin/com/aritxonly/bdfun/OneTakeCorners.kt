@@ -21,15 +21,24 @@ internal class OneTakeCorners : ViewOutlineProvider() {
     private val path = Path()
     private val native = path.asAndroidPath()
 
-    fun update(width: Int, height: Int, radius: Float) {
+    private val bounds = android.graphics.Rect()
+    private var lastRadius = Float.NaN
+
+    fun update(width: Int, height: Int, radius: Float): Boolean {
+        if (bounds.right == width && bounds.bottom == height && lastRadius == radius) return false
+        bounds.set(0, 0, width, height)
+        lastRadius = radius
+        if (radius <= .5f) return true
         native.rewind()
         val w = width.toFloat()
         val h = height.toFloat()
-        if (radius <= .5f) native.addRect(0f, 0f, w, h, android.graphics.Path.Direction.CW)
-        else path.addSquircleRect(width = w, height = h, cornerRadius = minOf(radius, w / 2f, h / 2f))
+        path.addSquircleRect(width = w, height = h, cornerRadius = minOf(radius, w / 2f, h / 2f))
+        return true
     }
 
-    override fun getOutline(view: View, out: Outline) = out.setPath(native)
+    override fun getOutline(view: View, out: Outline) {
+        if (lastRadius <= .5f) out.setRect(bounds) else out.setPath(native)
+    }
 }
 
 /** 从已有的 PixelCopy 位图采样一次。只保存三个颜色，避免再做一次全屏模糊。 */

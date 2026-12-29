@@ -27,6 +27,7 @@ internal class Media3VideoOutput(
     private val decoderMode: Int = 0,
 ) : VideoOutput, Media3VideoHandoffOutput {
     override val view = FrameLayout(context)
+    private val blur = (com.aritxonly.bdfun.TeakOneTake.findActivity(context) as? com.aritxonly.bdfun.VideoActivity)?.videoBlur
     private var visible: PlayerView? = null
     private var sizeListener: Player.Listener? = null
     private var visibleMode = PlaybackVideoOutputMode.Standard
@@ -106,6 +107,7 @@ internal class Media3VideoOutput(
             if (surface != null && mode == PlaybackVideoOutputMode.Standard) {
                 val listener = object : Player.Listener {
                     private var fixed = false
+                    override fun onRenderedFirstFrame() { blur?.resetFrame(surface) }
                     override fun onVideoSizeChanged(videoSize: VideoSize) {
                         if (videoSize.width <= 0 || videoSize.height <= 0) return
                         if (videoSize.height > videoSize.width) {
@@ -117,6 +119,7 @@ internal class Media3VideoOutput(
                         }
                     }
                 }
+                blur?.attach(surface, player)
                 sizeListener = listener
                 player.addListener(listener)
                 listener.onVideoSizeChanged(player.videoSize)
@@ -127,6 +130,7 @@ internal class Media3VideoOutput(
 
     private fun remove(playerView: PlayerView?) {
         if (playerView == null) return
+        (playerView.videoSurfaceView as? SurfaceView)?.let { blur?.detach(it) }
         sizeListener?.let { playerView.player?.removeListener(it) }
         sizeListener = null
         playerView.player = null

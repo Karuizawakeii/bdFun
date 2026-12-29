@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+val VideoBadgeBackground = Color(0xFFFF8A00).copy(alpha = 0.65f)
+
 @Composable
 internal fun VideoMetadataTitle(content: VideoMetadataContent) {
     val colors = MiuixTheme.colorScheme
@@ -38,7 +40,7 @@ internal fun VideoMetadataTitle(content: VideoMetadataContent) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
             Text("充电", color = Color.Black, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.background(Color(0xFFFFC107), com.kyant.shapes.Capsule())
+                modifier = Modifier.background(VideoBadgeBackground, com.kyant.shapes.Capsule())
                     .padding(horizontal = 4.dp, vertical = 1.dp))
         }
     }

@@ -22,6 +22,12 @@ import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import com.aritxonly.teakui.navigation.TeakMorphMenuHost
 import com.aritxonly.teakui.navigation.TeakMorphMenuState
 import com.aritxonly.teakui.chrome.TeakRootLayerPage
+import com.aritxonly.teakui.chrome.TeakPageSourceBox
+import com.aritxonly.teakui.chrome.teakPageCapture
+import com.aritxonly.teakui.material.LocalTeakBackdrop
+import com.aritxonly.teakui.material.LocalTeakMaterialSpec
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import com.aritxonly.teakui.chrome.LocalTeakPageScrollState
 import com.aritxonly.teakui.chrome.TeakStatusBarScrollToTop
 import com.aritxonly.teakui.chrome.rememberTeakPageScrollState
@@ -92,10 +98,27 @@ internal fun LiveRoomScreen(
                 else -> render.PortraitLiveLayout()
             }
         }
-        // 面板打开时它排在点击区之后，手势先给面板。
         TeakStatusBarScrollToTop(pageState = pageChrome)
         render.LiveRoomMenu()
         render.RoomSheet(landscape)
+    }
+}
+
+@Composable
+private fun LiveRoomBody(
+    render: LiveRoomRender, pageChrome: com.aritxonly.teakui.chrome.TeakPageScrollState, cover: String,
+    wideSplit: Boolean, wideFullscreen: Boolean, landscape: Boolean, ui: LiveRoomUiStateHolder,
+) {
+    CompositionLocalProvider(
+        LocalTeakPageScrollState provides pageChrome,
+        LocalRoomSeed provides rememberRoomSeed(cover),
+    ) {
+        when {
+            wideSplit && wideFullscreen -> render.LandscapeLiveLayout { ui.wideFullscreen = false }
+            wideSplit -> render.WideLiveLayout { ui.wideFullscreen = true }
+            landscape -> render.LandscapeLiveLayout()
+            else -> render.PortraitLiveLayout()
+        }
     }
 }
 

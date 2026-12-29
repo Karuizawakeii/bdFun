@@ -1,10 +1,17 @@
 package com.aritxonly.bdfun
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.graphics.*
 import android.os.Handler
 import android.os.Looper
 import android.view.*
+
+// 收起末段的底图会直接交接给列表。优先按屏幕像素采样，避免小字被二次插值。
+internal fun oneTakeCaptureScale(width: Int, height: Int, lowRam: Boolean): Double {
+    val budget = if (lowRam) 1_500_000.0 else 4_500_000.0
+    return kotlin.math.sqrt(budget / (width.toDouble() * height)).coerceAtMost(1.0)
+}
 
 /** Window PixelCopy 不包含独立的 SurfaceView。把视频帧填进透明孔，保留其上的弹幕和控件。 */
 internal fun captureOneTakeWindow(activity: Activity, done: (Bitmap?) -> Unit) {
@@ -13,12 +20,17 @@ internal fun captureOneTakeWindow(activity: Activity, done: (Bitmap?) -> Unit) {
     val width = decor.width
     val height = decor.height
     if (width <= 0 || height <= 0) return done(null)
-    // 转场背景会缩小并模糊。PixelCopy 直接输出目标尺寸，避免先分配全分辨率再缩图。
-    val scale = kotlin.math.sqrt(1_500_000.0 / (width.toDouble() * height)).coerceAtMost(1.0)
-    val bitmap = try {
+    val lowRam = activity.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
+    fun allocate(scale: Double) = try {
         Bitmap.createBitmap((width * scale).toInt().coerceAtLeast(1),
             (height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-    } catch (_: OutOfMemoryError) { return done(null) }
+    } catch (_: OutOfMemoryError) { null }
+    val scale = oneTakeCaptureScale(width, height, lowRam)
+    val bitmap = allocate(scale) ?: run {
+        val fallback = oneTakeCaptureScale(width, height, true)
+        if (fallback >= scale) return done(null)
+        allocate(fallback) ?: return done(null)
+    }
     val video = decor.videoSurface()
     val location = IntArray(2)
     val bounds = video?.let {

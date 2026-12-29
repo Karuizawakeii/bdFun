@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -73,7 +75,7 @@ internal fun SearchUserRow(user: SearchUser, onClick: () -> Unit) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 text = user.name,
-                color = colors.onBackground,
+                color = membershipNameColor(user.mid, colors.onBackground, user.vip),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
                 lineHeight = 17.sp,
@@ -156,7 +158,10 @@ internal fun SearchResultRow(
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        SearchVideoCover(video, coverWidth, coverHeight, coverOptions.onColor, coverOptions.history, coverOptions.isSubmission)
+        SearchVideoCover(
+            video, coverWidth, coverHeight, coverOptions.onColor, coverOptions.history,
+            submissionProgress = video.extras.submissionProgress.takeIf { coverOptions.isSubmission },
+        )
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f).heightIn(min = coverHeight)) {
             SearchResultInfo(
@@ -166,7 +171,8 @@ internal fun SearchResultRow(
             if (onMoreClick != null || morph.state != null) {
                 VideoCardMoreButton(
                     onClick = { onMoreClick?.invoke(bounds.value) },
-                    modifier = Modifier.align(Alignment.BottomEnd),
+                    // 24dp 热区保持不变，图标中心对齐底部 14sp 作者行。
+                    modifier = Modifier.align(Alignment.BottomEnd).offset(y = 5.dp),
                     morphState = morph.state,
                     onMorphTrigger = morph.open,
                     morphAutoOpen = false,
@@ -204,8 +210,7 @@ private fun SearchResultInfo(
             Text(
                 text = video.title,
                 color = colors.onBackground,
-                fontSize = 13.sp,
-                lineHeight = 17.sp,
+                style = VideoCardTitleStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -213,21 +218,23 @@ private fun SearchResultInfo(
             val label = metaLabel ?: if ((showDate || viewedAt > 0L) && timestamp > 0L)
                 if (viewedAt > 0L) com.aritxonly.bdfun.core.common.formatViewedAt(timestamp)
                 else com.aritxonly.bdfun.core.common.formatVideoPublishTime(timestamp) else ""
-            if (label.isNotBlank()) {
-                Spacer(Modifier.height(3.dp))
-                Text(label, color = colors.onBackgroundVariant, fontSize = 10.sp, maxLines = 1)
-            }
+            VideoRowStats(label, if (isSubmission || viewedAt > 0L) 0L else video.play)
         }
         if (isSubmission) {
-            SpaceVideoStats(video, hasMore)
+            SubmissionStats(video.play, video.danmaku, Modifier.padding(end = if (hasMore) 24.dp else 0.dp))
         } else if (metaLabel.isNullOrBlank() && video.ownerName.isNotBlank()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(end = if (hasMore) 24.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (viewedAt == 0L && video.reason.isNotBlank()) {
+                    RoleBadge(video.reason, Color(0xFFF58A22), Modifier.widthIn(max = 80.dp))
+                    Spacer(Modifier.width(4.dp))
+                }
                 if (viewedAt > 0L && video.recommendationEpisodeId > 0L) RoleBadge("剧名") else UpBadge()
                 Spacer(Modifier.width(5.dp))
-                Text(video.ownerName, color = colors.onBackgroundVariant, fontSize = 11.sp,
+                Text(video.ownerName, color = colors.onBackgroundVariant,
+                    style = VideoCardOwnerStyle,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -241,14 +248,14 @@ internal fun SearchVideoCover(
     coverHeight: androidx.compose.ui.unit.Dp,
     onCoverColor: ((Color) -> Unit)? = null,
     historyProgress: com.aritxonly.bdfun.feature.library.application.HistoryProgress? = null,
-    isSubmission: Boolean = false,
+    submissionProgress: Float? = null,
 ) {
     val colors = MiuixTheme.colorScheme
     Box(
         modifier = Modifier
             .width(coverWidth)
             .height(coverHeight)
-            .clip(ContinuousCornerShape(10.dp))
+            .clip(com.aritxonly.teakui.teakContainerShape(10.dp))
             .background(colors.surfaceContainerHigh),
     ) {
         AsyncImage(
@@ -268,8 +275,12 @@ internal fun SearchVideoCover(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(30.dp)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))))
         )
-        if (historyProgress == null && !isSubmission) GridCoverMetrics(video, reserveMeta = false, scale = 0.85f)
-        val time = historyProgress?.label ?: if (isSubmission && video.duration > 0) formatDuration(video.duration) else null
+        if (submissionProgress != null && historyProgress == null) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.54f)), contentAlignment = Alignment.Center) {
+                Text("上次观看", color = Color.White, fontSize = 13.sp)
+            }
+        }
+        val time = historyProgress?.label ?: if (video.duration > 0) formatDuration(video.duration) else null
         if (time != null) {
             Text(
                 text = time,
@@ -278,11 +289,11 @@ internal fun SearchVideoCover(
                 lineHeight = 11.sp,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 5.dp, bottom = 4.dp),
+                    .padding(end = if (historyProgress == null) 12.dp else 9.dp, bottom = if (historyProgress == null) 7.dp else 5.dp),
             )
         }
         VideoChargeBadge(video.isCharge)
-        historyProgress?.fraction?.let { fraction ->
+        (historyProgress?.fraction ?: submissionProgress)?.let { fraction ->
             HistoryCoverProgress(fraction, Modifier.align(Alignment.BottomStart))
         }
     }

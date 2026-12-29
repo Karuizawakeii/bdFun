@@ -25,13 +25,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.aritxonly.bdfun.deviceCornerRadius
 import com.aritxonly.bdfun.core.model.feed.FeedItem
 import com.aritxonly.bdfun.feature.feed.presentation.FeedState
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import com.aritxonly.teakui.interaction.blockTouches
 import com.aritxonly.teakui.search.TeakSearchTransitionDefaults
-import com.aritxonly.bdfun.scale203Underlay
+import com.aritxonly.teakui.search.teakSearchUnderlay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -101,7 +100,7 @@ internal class FeedUpPullController(
         if (shouldCompleteFeedUpExit(progress(), velocityPx, flingVelocityPx)) {
             job?.cancel()
             job = scope.launch {
-                animate(progress(), 0f, animationSpec = if (spec is androidx.compose.animation.core.SpringSpec<*>) com.aritxonly.bdfun.Scale203.spec(false) else spec) { value, _ -> setProgress(value) }
+                animate(progress(), 0f, animationSpec = spec) { value, _ -> setProgress(value) }
                 onComplete()
             }
         } else {
@@ -186,16 +185,15 @@ private fun rememberFeedUpControl(
     var entryMid by remember(state) { mutableStateOf(state.filterMid) }
     var entrySequence by remember(state) { mutableIntStateOf(0) }
     var underlayItems by remember { mutableStateOf(state.items) }
-    var underlayIndex by remember { mutableIntStateOf(0) }
-    var underlayOffset by remember { mutableIntStateOf(0) }
+    val underlayList = remember(state) { LazyStaggeredGridState() }
     LaunchedEffect(state.items, upFocus) {
         if (!upFocus) underlayItems = state.items
     }
     // 从「全部动态」进入某个 UP：提交筛选后由 pager 直接组合出目标页。
     val enterUp: (Long) -> Unit = { mid ->
         scope.launch {
-            underlayIndex = state.listState.firstVisibleItemIndex
-            underlayOffset = state.listState.firstVisibleItemScrollOffset
+            underlayItems = state.items
+            underlayList.requestScrollToItem(state.listState.firstVisibleItemIndex, state.listState.firstVisibleItemScrollOffset)
             state.listState.requestScrollToItem(0)
             entryMid = mid
             entrySequence++
@@ -209,9 +207,9 @@ private fun rememberFeedUpControl(
     }
     val exitUp: () -> Unit = { scope.launch { exit() } }
     BackHandler(enabled = upFocus, onBack = exitUp)
-    // 和搜索一镜到底同一条弹簧（阻尼 0.9，进出使用不同刚度）。
+    // 和搜索一镜到底同一条弹簧。
     val spec: AnimationSpec<Float> = if (LocalSettingsBindings.current.animationsEnabled) {
-        com.aritxonly.bdfun.Scale203.spec(upFocus)
+        TeakSearchTransitionDefaults.spec()
     } else {
         tween(0)
     }
@@ -241,19 +239,13 @@ private fun rememberFeedUpControl(
         if (upFocus && pull.pressed) return@LaunchedEffect
         pull.animateTo(if (upFocus) 1f else 0f)
     }
-    // 退让层自己的列表状态：UP 页同时在场时不能和它共用一个 LazyStaggeredGridState。
-    val underlayList = remember { LazyStaggeredGridState() }
-    // 进页那一帧把退让层滚到原列表的位置，否则它从顶部开始、和「上移」对不上。
-    LaunchedEffect(upFocus) {
-        if (upFocus) underlayList.scrollToItem(underlayIndex, underlayOffset)
-    }
     return FeedUpControl(entryMid, entrySequence, readProgress, pull, underlayItems, underlayList, enterUp, exitUp)
 }
 
 /**
  * 动态页的两层：底层分类列表（UP 页打开时退让）＋ UP 页本身。
  *
- * 底层随进度收缩、模糊和压暗；UP 页整块从卡片原位升到顶栏，
+ * 底层随进度上移、模糊和淡出；UP 页整块从卡片原位升到顶栏，
  * 和搜索一镜到底的搜索页走同一条时间线。退场时同一条进度反向播。
  */
 @Composable
@@ -268,7 +260,6 @@ internal fun FeedUpLayers(
 ) {
     // alpha 一律是 1 - p：进场从 1 淡到 0，退场从 0 回到 1。
     val scope = rememberCoroutineScope()
-    val cornerRadius = deviceCornerRadius()
     val showUnderlay by remember(up.progress) {
         derivedStateOf { up.progress() < 0.999f }
     }
@@ -281,7 +272,7 @@ internal fun FeedUpLayers(
             Modifier.fillMaxSize()
                 // 进场动画期间底下的列表只是残影，不要接点击（它会露出点卡片/点头像）。
                 .blockTouches(up.upFocus)
-                .scale203Underlay(progress = up.progress, cornerRadius = cornerRadius),
+                .teakSearchUnderlay(up.progress, alpha = { (1f - up.progress()).coerceIn(0f, 1f) }),
         ) {
             val content: @Composable () -> Unit = {
                 FeedContent(state, statusTop, actions, underlayMedia, up.cardRing, up.enterUp, up.exitUp,

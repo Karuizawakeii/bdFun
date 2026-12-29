@@ -1,5 +1,7 @@
 package com.aritxonly.bdfun
 
+import com.aritxonly.bdfun.ui.releaseVideoBrightness
+
 import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
@@ -19,6 +21,13 @@ abstract class OneTakeActivity : BdFunActivity(), com.aritxonly.bdfun.ui.OneTake
 
 
     private var transition203: XiaomiTransition? = null
+
+    internal val returningToAnchor get() = transition203?.closing == true
+    internal val oneTakeRunning get() = transition203?.running == true
+
+    internal fun afterOneTake(action: () -> Unit) {
+        transition203?.afterAnimation(action) ?: action()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +72,7 @@ abstract class OneTakeActivity : BdFunActivity(), com.aritxonly.bdfun.ui.OneTake
     }
 
     override fun finish() {
+        if (this is VideoActivity || this is LiveRoomActivity) window.releaseVideoBrightness()
         syncOneTakeWindowBackground()
         if (transition203?.close { finishNow() } != true) super.finish()
     }
