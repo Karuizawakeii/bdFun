@@ -7,6 +7,7 @@ class AppVersionTest {
     @Test fun codesMatchReleaseContract() {
         assertEquals(500, AppVersion.parse("preview-5.0")?.code)
         assertEquals(10100, AppVersion.parse("1.1.0")?.code)
+        assertEquals(10306, AppVersion.parse("1.3.6")?.code)
         assertEquals(9999999, AppVersion.parse("999.99.99")?.code)
         assertEquals(599, AppVersion.parse("vpreview-5.99")?.code)
         assertTrue(AppVersion.parse("1.0.0")!!.code > AppVersion.parse("preview-99.99")!!.code)

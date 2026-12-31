@@ -29,6 +29,7 @@ internal fun ReplyPreviewLayout(
     val measurer = rememberTextMeasurer()
     val typography = LocalTextStyle.current.merge(TextStyle(
         fontSize = style.fontSize, lineHeight = style.lineHeight, fontWeight = style.fontWeight,
+        lineHeightStyle = style.emoteLineHeightStyle,
     ))
     val view = LocalViewConfiguration.current
     // 避免作者链接的最小触控区域扩展到正文或相邻回复。

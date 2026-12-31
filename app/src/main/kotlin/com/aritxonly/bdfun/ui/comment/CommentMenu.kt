@@ -25,8 +25,14 @@ import kotlinx.coroutines.launch
 internal class CommentMenuStateHolder(
     private val context: Context, private val scope: CoroutineScope,
     private val actions: CommentActionsStateHolder, private val bvid: String,
+    private val videoTitle: String, private val videoCover: String, private val videoPubdate: Long,
     private val onReply: (CommentItem) -> Unit, private val onDelete: (CommentItem) -> Unit,
+    /** 找到楼中楼回复的完整上级评论链（根评论在最前）；主评论/定位失败时返回空列表。 */
+    private val ancestorsOf: (CommentItem) -> List<CommentItem> = { emptyList() },
 ) {
+    internal val imageVideoTitle: String get() = videoTitle
+    internal val imageVideoCover: String get() = videoCover
+    internal val imageVideoPubdate: Long get() = videoPubdate
     var particle: com.aritxonly.teakui.motion.TeakParticleBurstState? = null
     var target by mutableStateOf<CommentItem?>(null)
         private set
@@ -40,6 +46,10 @@ internal class CommentMenuStateHolder(
         private set
     /** 自由复制弹层当前展示的评论。 */
     var copySheet by mutableStateOf<CommentItem?>(null)
+        private set
+    var imageSheet by mutableStateOf<CommentItem?>(null)
+        private set
+    var imageSheetAncestors by mutableStateOf<List<CommentItem>>(emptyList())
         private set
 
     fun open(item: CommentItem, state: TeakMorphMenuState, point: Offset?) {
@@ -59,6 +69,7 @@ internal class CommentMenuStateHolder(
     fun dismiss() = hide()
 
     fun closeCopySheet() { copySheet = null }
+    fun closeImageSheet() { imageSheet = null }
     fun reply(item: CommentItem) {
         if (!actions.isActive) return
         hide()
@@ -90,6 +101,28 @@ internal class CommentMenuStateHolder(
                     else -> "保存失败"
                 },
             )
+        }
+    }
+    fun saveCommentImage(item: CommentItem) {
+        if (!actions.isActive) return
+        hide()
+        imageSheetAncestors = ancestorsOf(item)
+        imageSheet = item
+    }
+    fun saveCommentImageNow(data: CommentImageCardData) {
+        if (!actions.isActive) return
+        imageSheet = null
+        if (data.isAnimated) context.showToast("正在生成动图…")
+        scope.launch {
+            val ok = CommentImageSaver.save(context, data)
+            if (actions.isActive) {
+                val message = when {
+                    ok && data.isAnimated -> "已保存评论动图"
+                    ok -> "已保存评论图片"
+                    else -> "保存评论图片失败"
+                }
+                context.showToast(message)
+            }
         }
     }
     fun share(item: CommentItem, panel: SharePanel) {
@@ -147,6 +180,10 @@ internal fun CommentMenu(menu: CommentMenuStateHolder, myMid: Long) {
     }
     // 自由复制弹层：独立的可选择文本窗口。
     CommentCopySheet(menu.copySheet, menu::closeCopySheet)
+    CommentImagePreviewSheet(
+        menu.imageSheet, menu.imageSheetAncestors, menu.imageVideoTitle, menu.imageVideoCover, menu.imageVideoPubdate,
+        menu::closeImageSheet, menu::saveCommentImageNow,
+    )
 }
 
 private fun commentMorphItems(
@@ -156,6 +193,7 @@ private fun commentMorphItems(
     add(TeakMorphMenuItem("复制") { menu.copy(target, false) })
     add(TeakMorphMenuItem("自由复制") { menu.freeCopy(target) })
     add(TeakMorphMenuItem("分享") { menu.share(target, panel) })
+    add(TeakMorphMenuItem("保存评论") { menu.saveCommentImage(target) })
     if (target.pictures.isNotEmpty()) {
         add(TeakMorphMenuItem("保存全部图片") { menu.savePictures(target) })
     }

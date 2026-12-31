@@ -49,6 +49,7 @@ internal fun AnnotatedEmoteText(annotated: AnnotatedString, inline: Map<String, 
             fontSize = fontSize,
             lineHeight = lineHeight,
             fontWeight = fontWeight,
+            lineHeightStyle = style.emoteLineHeightStyle,
         ),
         maxLines = maxLines,
         overflow = overflow,
@@ -56,3 +57,16 @@ internal fun AnnotatedEmoteText(annotated: AnnotatedString, inline: Map<String, 
         modifier = modifier,
     )
 }
+
+/**
+ * `Mode.PerLine` 会逐行按自然高度计算：内联表情比行高更高时，只撑高含表情的那一行，
+ * 没有表情的行仍沿用原来的行高（Minimum/Fixed 只看第一行，后续行有表情仍会重叠裁切）。
+ */
+internal val EmoteTextStyle.emoteLineHeightStyle: androidx.compose.ui.text.style.LineHeightStyle?
+    get() = if (emoteExpandsLineHeight) EmoteExpandingLineHeightStyle else null
+
+private val EmoteExpandingLineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+    alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Proportional,
+    trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+    mode = androidx.compose.ui.text.style.LineHeightStyle.Mode.PerLine,
+)

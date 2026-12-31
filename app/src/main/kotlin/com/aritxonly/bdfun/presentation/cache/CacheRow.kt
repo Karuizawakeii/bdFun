@@ -37,6 +37,8 @@ internal fun CacheRow(
     video: VideoItem,
     modifier: Modifier,
     onOpen: () -> Unit,
+    onExportMp4: () -> Unit,
+    exporting: Boolean,
     onDelete: () -> Unit,
 ) {
     val completed = entry.status == CacheStatus.Completed
@@ -46,7 +48,10 @@ internal fun CacheRow(
     val view = LocalView.current
     val bounds = remember(view) { CardBoundsHolder(view) }
     val press = remember(entry.id) { CardPressPoint() }
-    val menuItems = listOf(TeakMorphMenuItem("删除", danger = true, onClick = onDelete))
+    val menuItems = buildList {
+        if (completed) add(TeakMorphMenuItem(if (exporting) "正在导出…" else "导出为MP4", enabled = !exporting, onClick = onExportMp4))
+        add(TeakMorphMenuItem("删除", danger = true, enabled = !exporting, onClick = onDelete))
+    }
     val onLongPress: (() -> Unit)? = if (selection == null && menu != null) {
         {
             val point = bounds.value.topLeft + press.value

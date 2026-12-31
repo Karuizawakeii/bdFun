@@ -17,7 +17,7 @@ import coil.compose.AsyncImage
 import com.aritxonly.bdfun.core.application.*
 
 internal fun AnnotatedString.Builder.appendRichEmote(runtime: RichTextRenderContext, inline: MutableMap<String, InlineTextContent>, hit: RichTextHit, key: String) {
-    val emoteSize = runtime.style.fontSize * (1.25f * EmoteDisplayScale)
+    val emoteSize = runtime.style.fontSize * runtime.style.emoteScale
     val token = hit.emoteToken.orEmpty()
     appendInlineContent(key, "[$token]")
     inline[key] = InlineTextContent(

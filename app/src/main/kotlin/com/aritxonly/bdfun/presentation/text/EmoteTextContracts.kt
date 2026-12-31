@@ -29,7 +29,11 @@ internal data class EmoteTextStyle(val color: Color, val fontSize: TextUnit, val
     // 被 @ 的人是大会员时，引用目标改用主题色（不要灰/黑）。
     val vipMentionColor: Color? = null,
     // 用户名字号可以和正文不同（例如折叠回复里名字比正文大 1sp）。
-    val prefixFontSize: TextUnit = TextUnit.Unspecified)
+    val prefixFontSize: TextUnit = TextUnit.Unspecified,
+    // 正文内联表情相对字号的比例；评论正文会传入评论区的统一倍率，其它场景保持默认。
+    val emoteScale: Float = 1.25f * EmoteDisplayScale,
+    // 行高至少撑到内联表情高度：表情比行高时该行自动变高，避免相邻行重叠或底部被裁掉。
+    val emoteExpandsLineHeight: Boolean = false)
 @androidx.compose.runtime.Immutable
 internal data class EmoteTextDecorations(val prefixBadge: (@Composable () -> Unit)? = null,
     val trailingContent: (@Composable () -> Unit)? = null,

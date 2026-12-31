@@ -8,21 +8,15 @@ import android.os.Bundle
 import com.aritxonly.bdfun.input.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import com.aritxonly.bdfun.core.domain.resolveDarkTheme
-import com.aritxonly.bdfun.core.domain.update.UpdateRelease
 import com.aritxonly.bdfun.design.BdFunPalette
-import com.aritxonly.bdfun.presentation.update.StartupUpdateDialog
 import androidx.compose.ui.graphics.toArgb
-import kotlinx.coroutines.flow.MutableStateFlow
 import com.aritxonly.bdfun.data.SettingsStore
 import com.aritxonly.bdfun.ui.syncSystemBarIcons
 import kotlinx.coroutines.launch
 
 open class MainActivity : BdFunActivity() {
     private lateinit var settings: SettingsStore
-    private val startupUpdate = MutableStateFlow<UpdateRelease?>(null)
 
     private lateinit var incomingLinks: com.aritxonly.bdfun.core.application.IncomingVideoLinkStateHolder
 
@@ -90,7 +84,7 @@ open class MainActivity : BdFunActivity() {
         }
         // 自动 CDN 测速只在用户打开 CDN 选择框时进行（与 PiliPlus 一致），
         // 冷启动不再静默下载十几个节点的测速样本。
-        if (savedInstanceState == null) checkUpdateOnStartup { startupUpdate.value = it }
+        // 本仓库的 Release 版本不查询上游 GitHub Release；保留更新页作为本地版本信息入口。
         if (savedInstanceState == null) handleIntent(intent)
         maybeEnterPortraitOnColdStart(savedInstanceState, intent)
         setContent {
@@ -115,12 +109,6 @@ open class MainActivity : BdFunActivity() {
                 androidx.compose.foundation.layout.Box {
                     BdFunApp(settings = settings) {
                         com.aritxonly.teakui.navigation.TeakMorphMenuOverlay(morphMenu)
-                        val release by startupUpdate.collectAsState()
-                        StartupUpdateDialog(
-                            release = release,
-                            onDismiss = { startupUpdate.value = null },
-                            onOpenUpdate = { startActivity(Intent(this@MainActivity, UpdateActivity::class.java)) },
-                        )
                         com.aritxonly.bdfun.ui.SplashWallpaper(settings.splashWallpaper, dark = splashDark)
                     }
                 }

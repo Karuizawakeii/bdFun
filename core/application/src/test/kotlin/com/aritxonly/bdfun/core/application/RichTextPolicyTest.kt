@@ -64,6 +64,14 @@ class RichTextPolicyTest {
         assertEquals(plan.hits.single().linkUrl!!.length, plan.hits.single().end)
         assertTrue(plan.hasEmote); assertTrue(plan.hasMention)
     }
+    @Test fun urlStopsBeforeChineseTextWrittenWithoutWhitespace() {
+        val text = "【绝区零】挽昼出来，大狗退游了-哔哩哔哩https://b23.tv/BV1jB1kziEpW正常挽昼就是视频里面的情况"
+        val hit = collectRichLinks(text).single()
+        val url = "https://b23.tv/BV1jB1kziEpW"
+        assertEquals(url, hit.linkUrl)
+        assertEquals(url, text.substring(hit.start, hit.end))
+        assertEquals(url.length, hit.end - hit.start)
+    }
     @Test fun emotesWinOverContainedMentionsAndTokenKeysWinOverBracketedKeys() {
         val plan = analyzeRichText("[@甲]", mapOf("@甲" to "first", "[@甲]" to "second"), mapOf("甲" to 1), true)
         assertEquals(1, plan.hits.size); assertEquals("first", plan.hits.single().emoteUrl)

@@ -38,6 +38,8 @@ internal fun CommentRowMessage(item: CommentItem, onSeek: ((Int) -> Unit)? = nul
             fontWeight = FontWeight.Normal,
             mentionColor = colors.onBackgroundVariant,
             vipMentionColor = colors.primary,
+            emoteScale = CommentTypography.emoteScale,
+            emoteExpandsLineHeight = true,
         )
     val onMentionClick: (Long) -> Unit = { mid ->
         if (mid > 0L) navigateToSpace(context, mid)

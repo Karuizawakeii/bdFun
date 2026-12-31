@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.aritxonly.bdfun.core.model.video.VideoDetail
 import com.aritxonly.bdfun.core.model.video.VideoItem
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.aritxonly.bdfun.feature.video.application.VideoCacheEntry
 import com.aritxonly.bdfun.feature.video.application.forPlaybackPart
 
@@ -42,6 +43,14 @@ fun LoadInitialVideo(
                 danmakuCid = offline.cid,
             )
             selectionController.restoreCid(offline.cid, video.cid)
+            // 本地缓存只保存足够起播的最小详情；后台补取完整详情、UP 资料和推荐，
+            // 但始终保留本地视频/音频轨，网络失败时仍可离线播放。
+            launch {
+                val fullDetail = (detailController.fetchDetail(video.bvid) as? com.aritxonly.bdfun.core.common.Outcome.Success)?.value
+                    ?: return@launch
+                detailController.restoreDetail(fullDetail)
+                detailController.restoreRelated(detailController.fetchRelated(video.bvid))
+            }
             return@LaunchedEffect
         }
         // 从相关推荐点进去再返回：直接用缓存，不再重新请求

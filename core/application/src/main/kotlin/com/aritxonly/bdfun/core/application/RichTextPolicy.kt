@@ -97,7 +97,17 @@ private fun addRichLinks(hits: MutableList<RichTextHit>, text: String, tokens: L
     for (match in videoTextUrls.findAll(text)) {
         // 即使短到不能点开的 URL，也仍走原来的富文本显示路径。
         hasUrl = true
-        val url = trimVideoTextToken(match.value)
+        // 短链的路径 token 字符集是明确的 ASCII 字母/数字；评论里常紧接着中文说明且不加空格。
+        // 只有在这个已识别短链后面直接连汉字时截回 token，普通 URL 的中文路径仍保持原样。
+        val shortToken = tokens.firstOrNull { token ->
+            val shortHost = token.startsWith("https://b23.tv/", ignoreCase = true) ||
+                token.startsWith("http://b23.tv/", ignoreCase = true) ||
+                token.startsWith("https://bili2233.cn/", ignoreCase = true) ||
+                token.startsWith("http://bili2233.cn/", ignoreCase = true)
+            shortHost && match.value.startsWith(token, ignoreCase = true) &&
+                match.value.hasHanCharacterAt(token.length)
+        }
+        val url = shortToken ?: trimVideoTextToken(match.value)
         if (url.length <= "https://".length) continue
         hits += RichTextHit(match.range.first, match.range.first + url.length, linkUrl = url)
     }
@@ -110,6 +120,9 @@ private fun addRichLinks(hits: MutableList<RichTextHit>, text: String, tokens: L
     }
     return hasUrl || tokens.isNotEmpty()
 }
+
+private fun String.hasHanCharacterAt(index: Int): Boolean =
+    index < length && Character.UnicodeScript.of(codePointAt(index)) == Character.UnicodeScript.HAN
 
 /**
  * 表情正则是按「当前账号表情快照」整体编译的：一屏评论共用同一份 map，

@@ -5,7 +5,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 internal data class CommentScreenRequest(
-    val aid: Long, val upMid: Long, val title: String, val bvid: String = "",
+    val aid: Long, val upMid: Long, val title: String, val bvid: String = "", val cover: String = "",
+    val videoPubdate: Long = 0L,
     /** 动态用 type=17 + id_str，视频用 type=1 + aid。 */
     val commentOid: String = aid.toString(), val commentType: Int = 1,
     val focusRootRpid: Long = 0L, val focusTargetRpid: Long = 0L,
@@ -27,4 +28,3 @@ internal data class CommentScreenLayout(
     val immersiveStatusBar: Boolean = false,
 )
 internal typealias CommentScreenHeader = LazyListScope.() -> Unit
-

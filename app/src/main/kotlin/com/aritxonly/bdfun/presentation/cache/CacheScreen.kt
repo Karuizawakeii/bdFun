@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.activity.compose.BackHandler
+import android.content.ContentValues
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aritxonly.teakui.navigation.TeakBatchAction
@@ -38,7 +41,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.aritxonly.teakui.TeakMenuItem
 
 import com.aritxonly.bdfun.core.application.DownloadQueueStateHolder
+import com.aritxonly.bdfun.core.model.cache.CachedVideo
 import com.aritxonly.bdfun.core.model.video.VideoItem
+import com.aritxonly.bdfun.infra.playback.CachedMp4Exporter
+import com.aritxonly.bdfun.infra.playback.cachedMp4DisplayName
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -47,6 +54,7 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
     val context = LocalContext.current
     val entries by queue.state.collectAsState()
     val scope = rememberCoroutineScope()
+    val export = rememberCacheMp4Export(context, scope)
     BackHandler(enabled = batch.visible) { batch.cancel() }
 
     val list = rememberLazyListState()
@@ -87,6 +95,10 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
                             radiusPx = cacheRadiusPx,
                         ) { onOpen(playable) }
                     },
+                    onExportMp4 = {
+                        export.request(entry)
+                    },
+                    exporting = export.exportingId == entry.id,
                     onDelete = {
                         // 先声明是手动删除，列表随后自动扣掉这一项时才炸粒子。
                         particle.expectRemoval(listOf(entry.id))
@@ -101,6 +113,51 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
         TeakParticleBurstLayer(particle)
 
     }
+}
+
+private data class CacheMp4ExportActions(
+    val exportingId: String?,
+    val request: (CachedVideo) -> Unit,
+)
+
+@Composable
+private fun rememberCacheMp4Export(
+    context: android.content.Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+): CacheMp4ExportActions {
+    var exportingId by remember { mutableStateOf<String?>(null) }
+    fun export(entry: CachedVideo) {
+        if (exportingId != null) return
+        exportingId = entry.id
+        scope.launch {
+            val uri = createMp4MediaStoreUri(context, entry)
+            try {
+                requireNotNull(uri) { "无法创建系统视频文件" }
+                CachedMp4Exporter(context.contentResolver, context.cacheDir).export(entry.videoPath, entry.audioPath, uri)
+                context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+                context.showToast("已导出到 Movies/bdFun")
+            } catch (cancelled: CancellationException) {
+                uri?.let { context.contentResolver.delete(it, null, null) }
+                throw cancelled
+            } catch (failure: Exception) {
+                uri?.let { context.contentResolver.delete(it, null, null) }
+                context.showToast("导出失败：${failure.message ?: "缓存轨道无法转换"}")
+            } finally {
+                exportingId = null
+            }
+        }
+    }
+    return CacheMp4ExportActions(exportingId, ::export)
+}
+
+private fun createMp4MediaStoreUri(context: android.content.Context, entry: CachedVideo): android.net.Uri? {
+    val values = ContentValues().apply {
+        put(MediaStore.Video.Media.DISPLAY_NAME, cachedMp4DisplayName(entry.title, entry.bvid))
+        put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+        put(MediaStore.Video.Media.RELATIVE_PATH, "${Environment.DIRECTORY_MOVIES}/bdFun")
+        put(MediaStore.Video.Media.IS_PENDING, 1)
+    }
+    return context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
 }
 
 @Composable

@@ -22,6 +22,9 @@ internal fun CommentRowBody(
         Spacer(Modifier.width(9.dp))
         Column(modifier = Modifier.weight(1f)) {
             CommentRowAuthor(item)
+            // 时间与归属地放在昵称下方，正文仍和昵称同一列、从头像右侧开始。
+            Spacer(Modifier.height(2.dp))
+            CommentRowMetadata(item)
             Spacer(Modifier.height(4.dp))
             CommentRowMessage(item, actions.onSeek)
             Spacer(Modifier.height(6.dp))

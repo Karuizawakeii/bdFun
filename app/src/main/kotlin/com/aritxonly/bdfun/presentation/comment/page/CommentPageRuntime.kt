@@ -117,7 +117,7 @@ internal fun rememberCommentPageRuntime(request: CommentScreenRequest): CommentP
         onDispose { list.close(); replies.close(); actions.close(); scope.cancel() }
     }
     val menu = remember(actions, list, replies, ui, context, scope, request.bvid) {
-        CommentMenuStateHolder(context, scope, actions, request.bvid, reply@ { target ->
+        CommentMenuStateHolder(context, scope, actions, request.bvid, request.title, request.cover, request.videoPubdate, reply@ { target ->
             if (!actions.isActive) return@reply
             val root = if (target.root > 0) target.root else target.rpid
             page.replyTarget.set(target.uname, target.mid, root, target.rpid, target.message)
@@ -133,6 +133,10 @@ internal fun rememberCommentPageRuntime(request: CommentScreenRequest): CommentP
                 list.remove(item.rpid)
                 if (ui.replySheetTarget?.rpid == item.rpid) ui.replySheetVisible = false
             }
+        }, { item ->
+            val main = list.state.value
+            val thread = replies.state.value
+            findCommentChain(item, main.items, thread.threadRoot, thread.items)
         })
     }
     val listState = rememberLazyListState()

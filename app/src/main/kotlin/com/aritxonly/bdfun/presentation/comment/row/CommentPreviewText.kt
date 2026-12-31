@@ -69,6 +69,8 @@ private fun PreviewRichText(
             replyTargetMentionColor = if (replyPrefix) colors.onBackgroundVariant else null,
             vipMentionColor = colors.primary,
             trailingWidth = trailingWidth,
+            emoteScale = CommentTypography.emoteScale,
+            emoteExpandsLineHeight = true,
         ),
         modifier = Modifier.fillMaxWidth(),
         decorations = EmoteTextDecorations(

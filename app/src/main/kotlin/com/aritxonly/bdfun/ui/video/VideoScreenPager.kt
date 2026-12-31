@@ -83,7 +83,7 @@ internal fun VideoScreenComments(pane: VideoCommentPane, scrollTop: Boolean) {
     key(d.bvid, d.aid, target.oid, target.type) {
         CommentScreen(
             request = CommentScreenRequest(aid = d.aid, upMid = if (d.isPgc) 0L else d.ownerMid,
-                title = d.title, bvid = d.bvid,
+                title = d.title, bvid = d.bvid, cover = d.cover, videoPubdate = d.pubdate,
                 commentOid = target.oid, commentType = target.type,
                 focusRootRpid = pane.root, focusTargetRpid = pane.target),
             onBack = {},

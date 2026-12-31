@@ -10,18 +10,25 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import com.aritxonly.bdfun.core.common.Outcome
 import com.aritxonly.bdfun.core.domain.update.AppVersion
+import com.aritxonly.bdfun.core.domain.update.UpdateRepository
+import com.aritxonly.bdfun.core.domain.update.UpdateRelease
 import com.aritxonly.bdfun.feature.update.application.UpdateStateHolder
-import com.aritxonly.bdfun.infra.bili.update.GithubUpdateRepository
 import com.aritxonly.bdfun.infra.storage.update.UpdateDownloader
 import com.aritxonly.bdfun.presentation.update.UpdatePage
 import kotlinx.coroutines.launch
+
+/** 个人构建不查询或展示上游发布版本，但保留更新页里的本地版本信息与下载 UI 结构。 */
+private class LocalOnlyUpdateRepository : UpdateRepository {
+    override suspend fun releases(): Outcome<List<UpdateRelease>> = Outcome.Success(emptyList())
+}
 
 /** Activity 和设置右栏共用同一页面装配，权限请求仍由所在 Activity 持有。 */
 @Composable
 internal fun UpdateScreenRoute() {
     val context = LocalContext.current
-    val controller = remember { UpdateStateHolder(GithubUpdateRepository(),
+    val controller = remember { UpdateStateHolder(LocalOnlyUpdateRepository(),
         AppVersion(BuildConfig.VERSION_NAME.removeSuffix("-debug"), BuildConfig.VERSION_CODE)) }
     val downloader = remember { UpdateDownloader(context.applicationContext) }
     val state by controller.state.collectAsState()
