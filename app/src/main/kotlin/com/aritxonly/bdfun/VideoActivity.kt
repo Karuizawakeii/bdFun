@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun
 
 import com.aritxonly.bdfun.core.domain.ThemeModePlaybackOnly
+import com.aritxonly.bdfun.ui.effectiveThemeModeNow
 import com.aritxonly.bdfun.ui.releaseVideoBrightness
 import com.aritxonly.bdfun.navigation.readRouteIntent
 import com.aritxonly.bdfun.navigation.finishForMissingRoute
@@ -31,7 +32,7 @@ open class VideoActivity : OneTakeActivity() {
 
     /** 播放页在「仅播放页深色」模式下固定深色，其他模式继续按全局设置。 */
     override fun usesDarkPageTheme(): Boolean =
-        AppGraph.settings.darkMode == ThemeModePlaybackOnly || super.usesDarkPageTheme()
+        effectiveThemeModeNow(AppGraph.settings) == ThemeModePlaybackOnly || super.usesDarkPageTheme()
 
     // ---- 自己监听传感器决定横竖屏 ----
     private var splitSystemBars = false

@@ -12,6 +12,12 @@ interface AppearanceSettings {
     /** 预测性返回：手指返回手势过程中是否预览上一页；关闭时松手才提交。 */
     var predictiveBackEnabled: Boolean
     var darkMode: Int
+    /** 自动切换深色的起始时间 "HH:mm"，默认 22:00；非法值时自动模式回退浅色。 */
+    var darkAutoStart: String
+    /** 自动切换深色的结束时间 "HH:mm"，默认 07:00；支持跨午夜，起止相同视为空段。 */
+    var darkAutoEnd: String
+    /** 自动深色作用范围：0 全局、1 仅播放页（[AutoDarkScopeGlobal] / [AutoDarkScopePlayback]）。 */
+    var darkAutoScope: Int
     var colorStyle: Int
     var designStyle: Int
     var interfaceStyle: Int

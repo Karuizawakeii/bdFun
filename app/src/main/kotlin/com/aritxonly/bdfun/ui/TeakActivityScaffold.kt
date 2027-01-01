@@ -160,7 +160,7 @@ private fun androidx.compose.foundation.layout.BoxScope.BackgroundDiscOverlay(
 
 @Composable
 internal fun usesDarkTheme(settings: SettingsBindings): Boolean =
-    resolveDarkTheme(settings.darkMode, isSystemInDarkTheme(), playbackPage = false)
+    resolveDarkTheme(rememberThemeMode(settings), isSystemInDarkTheme(), playbackPage = false)
 
 /**
  * 只注入主题、不套页面 chrome 的外壳。
@@ -173,7 +173,7 @@ fun TeakBareTheme(
     content: @Composable (dark: Boolean, materialColors: androidx.compose.material3.ColorScheme) -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
-    val dark = resolveDarkTheme(settings.darkMode, systemDark, playbackPage)
+    val dark = resolveDarkTheme(rememberThemeMode(settings), systemDark, playbackPage)
     // 独立 Activity 的窗口底色和状态栏图标都必须按 App 内主题走，不能跟着系统深浅色。
     // 播放页自己按分栏/全屏状态接管状态栏，这里不能抢，否则浅色模式会把播放器顶部的黑条刷成深色图标。
     val view = LocalView.current

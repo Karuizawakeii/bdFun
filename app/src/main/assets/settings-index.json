@@ -27,8 +27,46 @@
               {
                 "title": "仅播放页深色",
                 "value": 3
+              },
+              {
+                "title": "自动切换",
+                "value": 4
               }
             ]
+          },
+          {
+            "pref_name": "dark_auto_scope",
+            "type": "dropdown",
+            "title": "自动深色范围",
+            "subtitle": "深色时段内应用的范围",
+            "default": 0,
+            "visible_when": "dark_mode=4",
+            "options": [
+              {
+                "title": "全局",
+                "value": 0
+              },
+              {
+                "title": "仅播放页",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "pref_name": "dark_auto_start",
+            "type": "string",
+            "title": "深色开始时间",
+            "subtitle": "24 小时制 HH:mm，如 22:00",
+            "default": "22:00",
+            "visible_when": "dark_mode=4"
+          },
+          {
+            "pref_name": "dark_auto_end",
+            "type": "string",
+            "title": "深色结束时间",
+            "subtitle": "24 小时制 HH:mm，如 07:00；支持跨午夜，起止相同则不切换",
+            "default": "07:00",
+            "visible_when": "dark_mode=4"
           },
           {
             "pref_name": "color_style",

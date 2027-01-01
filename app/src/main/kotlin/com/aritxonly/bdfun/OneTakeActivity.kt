@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.compose.ui.graphics.toArgb
 import com.aritxonly.bdfun.core.domain.AppearanceSettings
 import com.aritxonly.bdfun.core.domain.resolveDarkTheme
+import com.aritxonly.bdfun.ui.effectiveThemeModeNow
 
 /** 维护卡片转场和返回手势。 */
 abstract class OneTakeActivity : BdFunActivity(), com.aritxonly.bdfun.ui.OneTakeBackTarget {
@@ -47,7 +48,7 @@ abstract class OneTakeActivity : BdFunActivity(), com.aritxonly.bdfun.ui.OneTake
     }
 
     internal open fun usesDarkPageTheme(): Boolean = resolveDarkTheme(
-        AppGraph.settings.darkMode,
+        effectiveThemeModeNow(AppGraph.settings),
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
         playbackPage = false,
     )

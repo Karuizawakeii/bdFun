@@ -23,6 +23,7 @@ import com.aritxonly.bdfun.TeakOneTake
 import com.aritxonly.bdfun.VideoActivity
 import com.aritxonly.bdfun.appPageBackground
 import com.aritxonly.bdfun.core.domain.resolveDarkTheme
+import com.aritxonly.bdfun.ui.rememberThemeMode
 import com.aritxonly.bdfun.rememberAppThemeColors
 import com.aritxonly.bdfun.discardTransitionParents
 import com.aritxonly.bdfun.core.model.video.VideoItem
@@ -158,7 +159,7 @@ private fun VideoBrowsingScene(
 @Composable
 private fun rememberVideoBrowsingContentBackdrop(settings: SettingsBindings): top.yukonga.miuix.kmp.blur.LayerBackdrop {
     // Tab 只采播放器下方的内容，避免整个视频层参与离屏合成。
-    val dark = resolveDarkTheme(settings.darkMode, isSystemInDarkTheme(), playbackPage = true)
+    val dark = resolveDarkTheme(rememberThemeMode(settings), isSystemInDarkTheme(), playbackPage = true)
     val colors = rememberAppThemeColors(settings, dark)
     val contentBackground = if (colors.useGeneratedPalette) colors.material.background else appPageBackground(dark)
     return top.yukonga.miuix.kmp.blur.rememberLayerBackdrop {

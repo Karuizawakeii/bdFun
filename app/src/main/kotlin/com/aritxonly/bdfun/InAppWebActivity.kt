@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.aritxonly.bdfun.core.domain.resolveDarkTheme
+import com.aritxonly.bdfun.ui.rememberThemeMode
 import com.aritxonly.bdfun.ui.ActivityDiscOptions
 import com.aritxonly.bdfun.ui.ActivityPageOptions
 import com.aritxonly.bdfun.ui.ActivityPageSlots
@@ -117,7 +118,7 @@ class InAppWebActivity : ComponentActivity() {
         }
         page = webView
         setContent {
-            val dark = resolveDarkTheme(AppGraph.settings.darkMode, isSystemInDarkTheme(), playbackPage = false)
+            val dark = resolveDarkTheme(rememberThemeMode(AppGraph.settings), isSystemInDarkTheme(), playbackPage = false)
             SideEffect { syncSystemBarIcons(dark) }
             InAppWebPage(webView, pageTitle, onBackPressedDispatcher::onBackPressed)
         }

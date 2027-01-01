@@ -24,6 +24,12 @@ internal class AppearanceSettingsStateHolder(
         LauncherIconModes.normalize(prefs.getString("launcher_icon_mode", null)),
     )
     private val darkModeState = stateCell("darkModeState", prefs.getInt("dark_mode", 0))
+    private val darkAutoStartState =
+        stateCell("darkAutoStartState", prefs.getString("dark_auto_start", null) ?: "22:00")
+    private val darkAutoEndState =
+        stateCell("darkAutoEndState", prefs.getString("dark_auto_end", null) ?: "07:00")
+    private val darkAutoScopeState =
+        stateCell("darkAutoScopeState", prefs.getInt("dark_auto_scope", 0).takeIf { it in 0..1 } ?: 0)
     private val colorStyleState = stateCell("colorStyleState", prefs.readColorStyle())
     private val designStyleState = stateCell("designStyleState", prefs.getInt("design_style", 0).takeIf { it in 0..3 } ?: 0)
     /** 界面风格：0 官方，1 经典，2 HyperOS 4（底部搜索）。 */
@@ -236,6 +242,27 @@ internal class AppearanceSettingsStateHolder(
         set(value) {
             darkModeState.value = value
             prefs.edit().putInt("dark_mode", value).apply()
+        }
+
+    override var darkAutoStart: String
+        get() = darkAutoStartState.value
+        set(value) {
+            darkAutoStartState.value = value
+            prefs.edit().putString("dark_auto_start", value).apply()
+        }
+
+    override var darkAutoEnd: String
+        get() = darkAutoEndState.value
+        set(value) {
+            darkAutoEndState.value = value
+            prefs.edit().putString("dark_auto_end", value).apply()
+        }
+
+    override var darkAutoScope: Int
+        get() = darkAutoScopeState.value
+        set(value) {
+            darkAutoScopeState.value = value
+            prefs.edit().putInt("dark_auto_scope", value).apply()
         }
 
     override var colorStyle: Int

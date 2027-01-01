@@ -9,6 +9,8 @@ import com.aritxonly.bdfun.input.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.aritxonly.bdfun.core.domain.resolveDarkTheme
+import com.aritxonly.bdfun.ui.effectiveThemeModeNow
+import com.aritxonly.bdfun.ui.rememberThemeMode
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.aritxonly.bdfun.design.BdFunPalette
@@ -67,7 +69,7 @@ open class MainActivity : BdFunActivity() {
         // App 内深浅色不一定跟随系统：首帧窗口背景按用户设置先铺好，避免深色模式闪白。
         runCatching {
             val dark = resolveDarkTheme(
-                settings.darkMode,
+                effectiveThemeModeNow(settings),
                 resources.configuration.uiMode and
                     android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
                     android.content.res.Configuration.UI_MODE_NIGHT_YES,
@@ -91,7 +93,7 @@ open class MainActivity : BdFunActivity() {
         maybeEnterPortraitOnColdStart(savedInstanceState, intent)
         setContent {
             val splashDark = resolveDarkTheme(
-                settings.darkMode, androidx.compose.foundation.isSystemInDarkTheme(), playbackPage = false,
+                rememberThemeMode(settings), androidx.compose.foundation.isSystemInDarkTheme(), playbackPage = false,
             )
             val morphMenu = androidx.compose.runtime.remember {
                 com.aritxonly.teakui.navigation.TeakMorphMenuController()
@@ -153,7 +155,7 @@ open class MainActivity : BdFunActivity() {
         runCatching {
             syncSystemBarIcons(
                 resolveDarkTheme(
-                    settings.darkMode,
+                    effectiveThemeModeNow(settings),
                     resources.configuration.uiMode and
                         android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
                         android.content.res.Configuration.UI_MODE_NIGHT_YES,
