@@ -210,7 +210,12 @@ internal fun SettingsIndexedGroup(group: SettingsGroup, session: SettingsBrowser
             } else {
                 item(setting.prefName) {
                     IndexedSettingHighlight(highlight) {
-                        IndexedSettingComponent(setting, values[setting.prefName], runtime, controller)
+                        if (setting.prefName == MaterialQualityKey) {
+                            val original = controller.index.settings.getValue(MaterialQualityKey)
+                            MaterialQualityEntry(original, values[MaterialQualityKey] ?: original.default) {
+                                session.browser.openDetail(MaterialQualityKey)
+                            }
+                        } else IndexedSettingComponent(setting, values[setting.prefName], runtime, controller)
                     }
                 }
             }

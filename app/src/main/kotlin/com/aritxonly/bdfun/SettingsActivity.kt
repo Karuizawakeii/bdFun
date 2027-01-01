@@ -3,8 +3,8 @@ package com.aritxonly.bdfun
 import android.os.Bundle
 import com.aritxonly.bdfun.input.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.aritxonly.bdfun.core.domain.resolveDarkTheme
 import com.aritxonly.bdfun.ui.syncSystemBarIcons
 

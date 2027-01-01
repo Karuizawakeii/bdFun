@@ -43,7 +43,11 @@ internal fun captureOneTakeWindow(activity: Activity, done: (Bitmap?) -> Unit) {
     fun complete() {
         if (--pending != 0) return
         if (!windowReady || decor.width != width || decor.height != height ||
-            activity.isDestroyed || activity.isFinishing) return done(null)
+            activity.isDestroyed || activity.isFinishing) {
+            image?.recycle()
+            bitmap.recycle()
+            return done(null)
+        }
         if (bounds != null) {
             val canvas = Canvas(bitmap)
             canvas.scale(bitmap.width.toFloat() / width, bitmap.height.toFloat() / height)
@@ -64,7 +68,7 @@ internal fun captureOneTakeWindow(activity: Activity, done: (Bitmap?) -> Unit) {
             val frame = Bitmap.createBitmap((video.width / 2).coerceAtLeast(1),
                 (video.height / 2).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
             PixelCopy.request(video, frame, {
-                if (it == PixelCopy.SUCCESS) image = frame
+                if (it == PixelCopy.SUCCESS) image = frame else frame.recycle()
                 complete()
             }, handler)
         } catch (_: IllegalArgumentException) { complete() }

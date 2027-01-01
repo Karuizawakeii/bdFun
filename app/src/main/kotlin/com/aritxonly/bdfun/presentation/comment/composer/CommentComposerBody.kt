@@ -14,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
@@ -66,9 +65,7 @@ internal fun CommentComposerBody(
         )
         return
     }
-    val showEmoji = content.snapshot.showEmoji
     val uploading = content.snapshot.uploading
-    val failed = content.snapshot.failed
     val colors = MiuixTheme.colorScheme
     val density = LocalDensity.current
     val imeBottom = WindowInsets.ime.getBottom(density)
@@ -81,9 +78,7 @@ internal fun CommentComposerBody(
     }
     // 跟随系统 IME inset（不做自定义动画）；未开导航条时按设置额外抬高。
     val animatedBottom = if (imeDp > navDp) imeDp else navDp + raiseDp
-
-
-    Box(modifier = modifier.fillMaxWidth()) {
+    Box(modifier = modifier.fillMaxWidth().commentComposerBackMotion(imeBottom)) {
         TeakComposerBackground()
         Column(
             modifier = Modifier
@@ -91,15 +86,14 @@ internal fun CommentComposerBody(
                 .padding(bottom = animatedBottom.dp, start = 12.dp, end = 12.dp)
                 .padding(vertical = 8.dp),
         ) {
-            if (showEmoji) {
+            if (content.snapshot.showEmoji) {
                 EmojiPanel(
                     onPick = actions::pickEmoji,
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
             }
-
             CommentComposerRow(content, actions, material, field, expandedVideoStyle)
-            if (failed || uploading) {
+            if (content.snapshot.failed || uploading) {
                 Text(
                     text = if (uploading) "图片上传中…" else "发送失败，请确认已登录后重试",
                     color = if (uploading) colors.onBackgroundVariant else MaterialTheme.colorScheme.error,

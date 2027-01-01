@@ -110,11 +110,25 @@ window.SETTINGS_CATALOG = [
         "title": "界面效果",
         "settings": [
           {
-            "pref_name": "blur",
-            "type": "switch",
+            "pref_name": "material_quality",
+            "type": "dropdown",
             "title": "高级材质",
-            "subtitle": "Deadliner 自研玻璃渲染管线，如使用时卡顿可尝试关闭",
-            "default": true
+            "subtitle": "调整玻璃材质的效果与性能",
+            "default": 1,
+            "options": [
+              {
+                "title": "流畅",
+                "value": 0
+              },
+              {
+                "title": "均衡",
+                "value": 1
+              },
+              {
+                "title": "精美",
+                "value": 2
+              }
+            ]
           },
           {
             "pref_name": "animations_enabled",
@@ -127,7 +141,7 @@ window.SETTINGS_CATALOG = [
             "pref_name": "predictive_back",
             "type": "switch",
             "title": "预测性返回",
-            "default": false
+            "default": true
           },
           {
             "pref_name": "smart_refresh",
@@ -478,6 +492,12 @@ window.SETTINGS_CATALOG = [
             ]
           },
           {
+            "pref_name": "show_video_music",
+            "type": "switch",
+            "title": "视频详情显示发现音乐",
+            "default": true
+          },
+          {
             "pref_name": "resume_playback",
             "type": "switch",
             "title": "播放进度记忆",
@@ -595,6 +615,13 @@ window.SETTINGS_CATALOG = [
             "visible_when": "background_play"
           },
           {
+            "pref_name": "pip_play_pause_action",
+            "type": "switch",
+            "title": "画中画播放/暂停按钮",
+            "subtitle": "在画中画小窗显示播放/暂停按钮",
+            "default": true
+          },
+          {
             "pref_name": "show_disc_after_video",
             "type": "switch",
             "title": "退出视频页后继续播放",
@@ -644,17 +671,17 @@ window.SETTINGS_CATALOG = [
         "title": "视频详情页",
         "settings": [
           {
+            "pref_name": "auto_play",
+            "type": "switch",
+            "title": "进入视频自动播放",
+            "default": true
+          },
+          {
             "pref_name": "default_video_comments",
             "type": "switch",
             "title": "进入后默认显示评论区",
             "subtitle": "在视频详情页默认切换到评论区",
             "default": false
-          },
-          {
-            "pref_name": "auto_play",
-            "type": "switch",
-            "title": "进入视频自动播放",
-            "default": true
           },
           {
             "pref_name": "show_portrait_entry",
@@ -1128,6 +1155,13 @@ window.SETTINGS_CATALOG = [
             "pref_name": "contributor_maochenyu",
             "type": "developer",
             "title": "maochenyu-me",
+            "storage": "none",
+            "default": ""
+          },
+          {
+            "pref_name": "contributor_huocai250",
+            "type": "developer",
+            "title": "huocai250",
             "storage": "none",
             "default": ""
           }

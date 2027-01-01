@@ -16,6 +16,7 @@ internal fun IndexedActionComponent(entry: Setting, runtime: SettingsPageRuntime
         "developer_teak" -> DeveloperRow(entry.title, R.drawable.dev_teak, "https://github.com/QxTeak", runtime.navigation.onDeveloper)
         "contributor_xubu" -> DeveloperRow(entry.title, R.drawable.contributor_xubu, "https://github.com/xu-bu", runtime.navigation.onDeveloper)
         "contributor_maochenyu" -> DeveloperRow(entry.title, R.drawable.contributor_maochenyu, "https://github.com/maochenyu-me", runtime.navigation.onDeveloper)
+        "contributor_huocai250" -> DeveloperRow(entry.title, R.drawable.contributor_huocai250, "https://github.com/huocai250", runtime.navigation.onDeveloper)
         "version" -> TeakSettingsValueRow(entry.title, BuildConfig.VERSION_NAME)
         "version_snapshot" -> TeakSettingsValueRow(entry.title, BuildConfig.SOURCE_REVISION)
         "build_time" -> TeakSettingsValueRow(entry.title, BuildConfig.BUILD_TIME)

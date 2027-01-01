@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.aritxonly.bdfun.BdFunContainerRadius
+import com.aritxonly.bdfun.design.BdFunContainerRadius
 import com.aritxonly.bdfun.core.model.comment.CommentItem
 import com.aritxonly.teakui.material.TeakSlotButton
 import com.aritxonly.teakui.modal.MiuixBottomSheet

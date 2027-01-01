@@ -1,6 +1,5 @@
 package com.aritxonly.bdfun
 
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -9,8 +8,6 @@ import com.aritxonly.teakui.theme.TeakUiStyle
 import com.aritxonly.teakui.material.LocalTeakBackdrop
 import com.aritxonly.teakui.theme.LocalTeakContentColors
 import com.aritxonly.bdfun.data.SettingsStore
-
-internal val BdFunContainerRadius = 22.dp
 
 @Composable
 fun BdFunApp(settings: SettingsStore, overlay: @Composable () -> Unit = {}) {

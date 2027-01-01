@@ -17,7 +17,7 @@ internal fun CommentRowMetadata(item: CommentItem) {
     val colors = MiuixTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = formatDate(item.ctime),
+            text = com.aritxonly.bdfun.core.common.formatRelativeTime(item.ctime),
             color = colors.onBackgroundVariant,
             fontSize = 11.sp,
         )

@@ -8,6 +8,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.graphics.Rect
 import android.util.Log
+import com.aritxonly.bdfun.ui.OneTakeAnchor
 import com.aritxonly.bdfun.core.navigation.Route
 import com.aritxonly.bdfun.data.VideoItem
 import com.aritxonly.bdfun.feature.video.application.VideoBrowsingState
@@ -32,11 +33,14 @@ object TeakOneTake {
         anchor: Rect?,
         radiusPx: Float,
         foregroundColor: Int = 0,
+        source: OneTakeAnchor? = null,
         fallback: () -> Unit,
     ) {
-        openWith(context, anchor, radiusPx, foregroundColor, fallback) { activity ->
+        openWith(context, anchor, radiusPx, foregroundColor, fallback, source = source) { activity ->
             val snapshot = video.withKnownVideoDimension()
             createRouteIntent(activity, Route.Video(snapshot.bvid, snapshot.aid, snapshot, fromVideoPage = activity is VideoActivity,
+                commentRoot = snapshot.extras.commentRootRpid,
+                commentTarget = snapshot.extras.commentTargetRpid,
                 seekMs = if (snapshot.extras.startPositionIsExplicit) snapshot.startPositionMs.coerceAtLeast(1L) else 0L,
                 epId = snapshot.recommendationEpisodeId))
         }
@@ -87,6 +91,7 @@ object TeakOneTake {
         radiusPx: Float,
         foregroundColor: Int,
         fallback: () -> Unit,
+        source: OneTakeAnchor? = null,
         onLaunched: () -> Unit = {},
         nativeReturnIntent: ((Intent) -> Intent)? = null,
         intentFor: (Activity) -> Intent,
@@ -110,7 +115,7 @@ object TeakOneTake {
             return
         }
         val bounds = Rect(anchor)
-        XiaomiTransition.capture(activity, bounds, radiusPx, foregroundColor) { frame ->
+        XiaomiTransition.capture(activity, bounds, radiusPx, foregroundColor, source) { frame ->
             if (activity.isDestroyed || activity.isFinishing) return@capture
             if (frame == null) {
                 fallback()

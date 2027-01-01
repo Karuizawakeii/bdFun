@@ -1,6 +1,8 @@
 package com.aritxonly.bdfun.core.domain
 
 interface AppearanceSettings {
+    /** 0 流畅、1 均衡、2 精美。 */
+    var materialQuality: Int
     var refractionEnabled: Boolean
     var tabClickRefresh: Boolean
     var bottomBarRaise: Boolean
@@ -66,6 +68,8 @@ interface PlaybackSettings {
     var autoRotate: Boolean
     var defaultVideoComments: Boolean
     var showPortraitEntry: Boolean
+    /** 画中画小窗的播放/暂停按钮；默认显示。 */
+    var pipPlayPauseAction: Boolean
     var videoImmersiveStatusBar: Boolean
     var backgroundPlay: Boolean
     var allowConcurrentPlayback: Boolean
@@ -92,6 +96,7 @@ interface PlaybackSettings {
     var dynamicAutoPlayQuality: Int
     var bluetoothLatencyEnabled: Boolean
     var loudnessEq: Boolean
+    var showVideoMusic: Boolean
     var resumePlayback: Boolean
     var gestureBrightnessVolume: Boolean
     var gestureCenterFullscreen: Boolean
@@ -150,6 +155,8 @@ interface MessageSettings {
     var showDecoration: Boolean
     /** 评论区是否显示粉丝勋章（独立于装扮总开关，与 PiliPlus 的 showMedal 一致）；默认开启。 */
     var showFansMedal: Boolean
+    /** 原始粉丝 / 老粉徽章（粉丝列表与评论区）；默认显示，关闭后两处都不挂徽章。 */
+    var showContractBadge: Boolean
     var sentHistoryEntry: Boolean
     /** 评论区 AI 人格账号（「大肥鱼」类）屏蔽总开关；默认关闭，不改变现有阅读体验。 */
     var commentAiBlockEnabled: Boolean

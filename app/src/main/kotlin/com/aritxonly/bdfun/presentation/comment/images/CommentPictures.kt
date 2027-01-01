@@ -23,11 +23,12 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import com.aritxonly.bdfun.BdFunContainerRadius
 import com.aritxonly.bdfun.core.common.biliImageThumbUrl
-import com.aritxonly.teakui.teakContainerShape
+import com.aritxonly.bdfun.design.AdaptiveCardShape
+import com.aritxonly.bdfun.design.rememberMediaCardShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 评论图片网格列数：4 张以内 2 列（4 张为 2×2），超过 4 张 3 列（9 张为 3×3）。 */
@@ -48,7 +49,7 @@ private fun commentPictureThumbWidth(count: Int): Int = when {
 @Composable
 internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List<Rect?>) -> Unit) {
     val density = LocalDensity.current
-    val radiusPx = with(density) { BdFunContainerRadius.toPx() }
+    val shape = rememberMediaCardShape()
     // 缩略图在窗口里的矩形要交给查看器做共享元素入场，所以这里逐张记录。
     val coordinates = remember(urls) { arrayOfNulls<LayoutCoordinates>(urls.size) }
     if (urls.size == 1) {
@@ -61,7 +62,8 @@ internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List
             modifier = Modifier
                 .fillMaxWidth(commentSingleImageWidthFraction(ratio))
                 .aspectRatio(feedSingleImageAspect(ratio.toDouble())),
-            radiusPx = radiusPx,
+            shape = shape,
+            density = density,
             coordinates = coordinates,
             onOpen = onOpen,
             onRatio = { ratio = it },
@@ -81,7 +83,8 @@ internal fun CommentPictures(urls: List<String>, onOpen: (Int, Rect, Float, List
                             index = index,
                             total = urls.size,
                             modifier = Modifier.size(cellSize),
-                            radiusPx = radiusPx,
+                            shape = shape,
+                            density = density,
                             coordinates = coordinates,
                             onOpen = onOpen,
                         )
@@ -98,7 +101,8 @@ private fun CommentPicture(
     index: Int,
     total: Int,
     modifier: Modifier,
-    radiusPx: Float,
+    shape: AdaptiveCardShape,
+    density: Density,
     coordinates: Array<LayoutCoordinates?>,
     onOpen: (Int, Rect, Float, List<Rect?>) -> Unit,
     onRatio: (Float) -> Unit = {},
@@ -116,12 +120,12 @@ private fun CommentPicture(
             }
         },
         modifier = modifier
-            .clip(teakContainerShape(BdFunContainerRadius))
+            .clip(shape)
             .background(colors.surfaceContainerHigh)
             .onPlaced { coordinates[index] = it }
             .clickable(interactionSource = null, indication = null) {
                 val origins = coordinates.map { it?.takeIf { node -> node.isAttached }?.boundsInRoot() }
-                onOpen(index, origins[index] ?: Rect.Zero, radiusPx, origins)
+                onOpen(index, origins[index] ?: Rect.Zero, shape.radiusPx(coordinates[index], density), origins)
             },
     )
 }

@@ -158,6 +158,10 @@ private fun androidx.compose.foundation.layout.BoxScope.BackgroundDiscOverlay(
     }
 }
 
+@Composable
+internal fun usesDarkTheme(settings: SettingsBindings): Boolean =
+    resolveDarkTheme(settings.darkMode, isSystemInDarkTheme(), playbackPage = false)
+
 /**
  * 只注入主题、不套页面 chrome 的外壳。
  * 开始页 / 引导页要整屏铺自己的背景和顶栏，用这个。

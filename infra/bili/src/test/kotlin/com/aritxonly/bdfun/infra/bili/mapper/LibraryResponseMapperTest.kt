@@ -145,4 +145,12 @@ class LibraryResponseMapperTest {
         val users = mapRelationPage(data, null, { false }, 1).items
         assertEquals(listOf(0, 1, -1), users.map { it.officialType })
     }
+
+    @Test fun contractLabelOnlyForContractorRows() {
+        fun row(info: String) = JSONObject("{\"contract_info\":$info}")
+        assertEquals("原始粉丝", contractLabel(row("{\"is_contractor\":true}")))
+        assertEquals("老粉", contractLabel(row("{\"is_contractor\":true,\"user_attr\":1}")))
+        assertEquals("", contractLabel(row("{\"is_contract\":true,\"user_attr\":1}")))
+        assertEquals("", contractLabel(JSONObject()))
+    }
 }

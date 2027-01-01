@@ -52,6 +52,7 @@ internal fun CommentEditorSheet(
     }
     val progress = if (showEmoji && expanded) 1f else
         ((ime - nav) / (keyboardHeight - nav).coerceAtLeast(1.dp)).coerceIn(0f, 1f)
+    val backProgress = LocalVideoPageState.current.replyBackProgress
     val closing = !expanded || (!showEmoji && hadDockedIme && target <= nav)
     Box(modifier.fillMaxWidth()) {
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
@@ -65,7 +66,10 @@ internal fun CommentEditorSheet(
         }
         if (expanded || (retained && ime > nav)) {
             Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter)
-                .graphicsLayer { if (closing) translationY = editorHeight * (1f - progress) }
+                .graphicsLayer {
+                    val imeProgress = if (closing) progress else 1f
+                    translationY = editorHeight * (1f - minOf(imeProgress, backProgress ?: 1f))
+                }
                 .clip(TopContinuousCornerShape(22.dp))
                 .background(surface)
                 .clickable(interactionSource = null, indication = null) {}

@@ -14,6 +14,9 @@ internal class MessageSettingsStateHolder(
 
     private val showFansMedalState = stateCell("showFansMedalState", prefs.getBoolean("show_fans_medal", true))
 
+    private val showContractBadgeState =
+        stateCell("showContractBadgeState", prefs.getBoolean("show_contract_badge", true))
+
     private val sentHistoryEntryState =
         stateCell("sentHistoryEntryState", prefs.getBoolean("sent_history_entry", true))
 
@@ -48,6 +51,13 @@ internal class MessageSettingsStateHolder(
         set(value) {
             showFansMedalState.value = value
             prefs.edit().putBoolean("show_fans_medal", value).apply()
+        }
+
+    override var showContractBadge: Boolean
+        get() = showContractBadgeState.value
+        set(value) {
+            showContractBadgeState.value = value
+            prefs.edit().putBoolean("show_contract_badge", value).apply()
         }
 
     override var sentHistoryEntry: Boolean

@@ -28,6 +28,7 @@ data class CommentItem(
     val fansMedal get() = extras.fansMedal
     /** 官方认证类型：0 个人、1 机构、-1 无认证（Lv6 / up 等认证不在头像角标显示）。 */
     val officialType get() = extras.officialType
+    val contractDesc get() = extras.contractDesc
 }
 
 data class CommentExtras(
@@ -53,4 +54,6 @@ data class CommentExtras(
     val fansMedal: CommentFansMedal? = null,
     /** 官方认证类型：member.official_verify.type（0 个人、1 机构、-1 无）。 */
     val officialType: Int = -1,
+    /** 原始粉丝 / 老粉铭牌文案（member.is_contractor 时的 contract_desc）。 */
+    val contractDesc: String = "",
 )

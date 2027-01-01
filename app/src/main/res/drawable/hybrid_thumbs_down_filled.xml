@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright 2026, compose-miuix-ui contributors. SPDX-License-Identifier: Apache-2.0
+     MiuixIcons.Symbol.DislikeFill at 036bd0b8a3b4918fe108209c2c31c1aca8f1bffd, converted to VectorDrawable (wght 330). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="1330" android:viewportHeight="1330">
+    <path android:fillColor="#FF000000" android:pathData="M643,1177Q680,1177 704.5,1157Q729,1137 738.5,1104.5Q748,1072 741,1033L721,917Q720,915 722,913.5Q724,912 726,912L1039,912Q1084,912 1119.5,886Q1155,860 1169.5,819Q1184,778 1171,735L1060,377Q1039,310 983.5,268.5Q928,227 859,227L432,227Q428,227 425.5,229.5Q423,232 423,236L423,790Q424,793 424,796L524,1086Q539,1128 570,1152.5Q601,1177 643,1177ZM328,793Q332,793 334.5,790Q337,787 337,783L337,236Q337,232 334.5,229.5Q332,227 328,227L248,227Q211,227 184.5,253.5Q158,280 158,317L158,702Q158,727 170,747.5Q182,768 203,780.5Q224,793 248,793Z" />
+</vector>

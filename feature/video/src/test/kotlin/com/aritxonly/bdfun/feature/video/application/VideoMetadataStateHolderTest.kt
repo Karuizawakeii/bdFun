@@ -11,6 +11,13 @@ class VideoMetadataStateHolderTest {
     private val track = SubtitleTrack("one", "中文", "url")
     private val cue = SubtitleCue(0, 1000, "字幕")
     private inner class Fake : VideoMetadataRepository {
+        var musicCalls = 0
+        var musicGate: CompletableDeferred<Unit>? = null
+        override suspend fun music(aid: Long, cid: Long): Outcome<List<VideoMusic>> {
+            musicCalls++
+            musicGate?.await()
+            return Outcome.Success(listOf(VideoMusic("1", "歌", "", "")))
+        }
         val likeOperations = mutableListOf<Boolean>()
         var cuesGate: CompletableDeferred<Unit>? = null
         var cueResult: Outcome<List<SubtitleCue>> = Outcome.Success(listOf(cue))
@@ -61,6 +68,22 @@ class VideoMetadataStateHolderTest {
         }
         override suspend fun syncDanmakuConfig(config: DanmakuCloudConfig) = send()
         override suspend fun deleteDanmakuRule(id: Long) = send()
+    }
+
+    @Test fun disablingMusicAvoidsRequestsAndDiscardsOlderResults() = runBlocking {
+        val fake = Fake()
+        val holder = VideoMetadataStateHolder(fake)
+        holder.loadMusic(1, 2, false)
+        assertEquals(0, fake.musicCalls)
+        val gate = CompletableDeferred<Unit>()
+        fake.musicGate = gate
+        val pending = launch { holder.loadMusic(1, 2, true) }
+        yield()
+        holder.loadMusic(1, 2, false)
+        gate.complete(Unit)
+        pending.join()
+        assertTrue(holder.state.value.music.isEmpty())
+        assertEquals(1, fake.musicCalls)
     }
 
     @Test fun keywordSyncOnlyUploadsMissingWordsAndKeepsFailuresForRetry() = runBlocking {

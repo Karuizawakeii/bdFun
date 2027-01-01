@@ -13,11 +13,11 @@ import com.aritxonly.bdfun.core.domain.resolveDarkTheme
 abstract class OneTakeActivity : BdFunActivity(), com.aritxonly.bdfun.ui.OneTakeBackTarget {
     override fun previewBack(progress: Float) {
         if (AppGraph.settings.animationsEnabled && AppGraph.settings.predictiveBackEnabled) {
-            transition203?.preview(progress)
+            transition203?.preview(progress) ?: activitySlide?.preview(progress)
         }
     }
 
-    override fun stopPreview() { transition203?.restorePreview() }
+    override fun stopPreview() { transition203?.restorePreview() ?: activitySlide?.cancelPreview() }
 
 
     private var transition203: XiaomiTransition? = null
@@ -64,6 +64,8 @@ abstract class OneTakeActivity : BdFunActivity(), com.aritxonly.bdfun.ui.OneTake
     }
 
     internal fun syncOneTakeWindowBackground() {
+        // 普通跨页转场已切为透明窗口，finish 时重设实色背景会盖住手势露出的来源页。
+        if (activitySlide?.ownsWindowBackground == true) return
         // 转场边缘会露出窗口底色。
         val color = oneTakeWindowBackgroundColor()
         if ((window.decorView.background as? ColorDrawable)?.color != color) {

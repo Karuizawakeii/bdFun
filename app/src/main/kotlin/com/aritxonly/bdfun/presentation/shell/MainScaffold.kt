@@ -9,19 +9,28 @@ import com.aritxonly.teakui.chrome.isWideFoldTopBar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.aritxonly.bdfun.ui.LocalPageChromeState
 import com.aritxonly.bdfun.ui.ScrollTopButton
 import com.aritxonly.bdfun.ui.showToast
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
 import com.aritxonly.teakui.search.teakSearchUnderlay
 import com.aritxonly.teakui.navigation.TeakFloatingTabBarDefaults
 import com.aritxonly.bdfun.feature.settings.presentation.SettingsBindings
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+
+private val BottomBarEffectBoundsPadding = 64.dp
 
 @Composable
 internal fun MainScaffold(settings: SettingsBindings, shell: MainShellState, dark: Boolean, background: Color) {
@@ -66,6 +75,7 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
                     dynamic = DynamicTabPagerBindings(
                         tab = ui.dynamicTab,
                         clickTick = ui.dynamicTabClickTick,
+                        searchVisible = ui.showSearch || shell.bottom.showBottomSearch,
                         onTabChange = { ui.dynamicTab = it },
                         onPositionChange = { ui.dynamicTabPosition.floatValue = it },
                     ),
@@ -73,19 +83,7 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
                 )
             }
 
-            Box(Modifier.fillMaxSize().then(underlay)) {
-                ScrollTopButton(
-                    settings,
-                    bottomObstruction = if (ui.showSearch || shell.bottom.showBottomSearch) 0.dp else
-                    TeakFloatingTabBarDefaults.CurrentHeight + when {
-                        wideNavigation -> MainWideNavigationEdgePadding
-                        settings.bottomBarRaise -> floatingBottomSpacing + TeakChromeDefaults.RaisedBottomBarExtra
-                        else -> floatingBottomSpacing
-                    },
-                )
-
-                MainSearchLayer(settings, shell)
-            }
+            MainOverlayLayer(settings, shell, wideNavigation, floatingBottomSpacing, underlay)
         }
         // 点顶栏回顶：常开。画在顶栏之前（下面），搜索框 / 分段 / 图标照常优先拿到点击。
         MainStatusBarScrollToTop(shell)
@@ -94,15 +92,59 @@ private fun MainScaffoldContent(settings: SettingsBindings, shell: MainShellStat
         val bands = HomeGlassSources(settings, shell)
         HomeChromeSource(bands?.top) { MainPagerChrome(settings, shell) }
 
-        Box(Modifier.fillMaxSize().searchTabBarMotion(shell)) {
-            HomeChromeSource(bands?.bottom) { MainShellNavigation(settings, shell, dark) }
-        }
+        MainBottomBarLayer(settings, shell, dark, bands?.bottom)
         MainBottomSearchLayer(settings, shell)
         // 菜单独立于玻璃采样层，绘制在底栏之上。
         val menuContext = androidx.compose.ui.platform.LocalContext.current
         com.aritxonly.bdfun.feature.home.presentation.HomeVideoMorphHost(homeFeed,
             onSaveCover = { com.aritxonly.bdfun.ui.saveVideoCover(menuContext, it) }, onOpenWeb = { com.aritxonly.bdfun.openInAppWebPage(menuContext, it) }) {
             menuContext.showToast(it)
+        }
+    }
+}
+
+@Composable
+private fun MainOverlayLayer(
+    settings: SettingsBindings,
+    shell: MainShellState,
+    wideNavigation: Boolean,
+    floatingBottomSpacing: Dp,
+    underlay: Modifier,
+) {
+    val ui = shell.ui
+    val chrome = LocalPageChromeState.current
+    val scrolled by remember(chrome) { derivedStateOf { chrome.scrolled } }
+    // 空的覆盖层不需要全屏模糊，存在回顶按钮或顶栏搜索时才跟随正文。
+    val overlayMotion = if (scrolled || ui.showSearch || shell.searchReveal > .01f) underlay else Modifier
+    Box(Modifier.fillMaxSize().then(overlayMotion)) {
+        ScrollTopButton(
+            settings,
+            bottomObstruction = if (ui.showSearch || shell.bottom.showBottomSearch) 0.dp else
+            TeakFloatingTabBarDefaults.CurrentHeight + when {
+                wideNavigation -> MainWideNavigationEdgePadding
+                settings.bottomBarRaise -> floatingBottomSpacing + TeakChromeDefaults.RaisedBottomBarExtra
+                else -> floatingBottomSpacing
+            },
+        )
+        MainSearchLayer(settings, shell)
+    }
+}
+
+@Composable
+private fun MainBottomBarLayer(
+    settings: SettingsBindings,
+    shell: MainShellState,
+    dark: Boolean,
+    bottomBand: top.yukonga.miuix.kmp.blur.LayerBackdrop?,
+) {
+    Box(Modifier.fillMaxSize().searchTabBarMotion(shell)) {
+        // 外层维持原屏幕缩放中心，内层仅合成底栏及阴影、渐隐所需区域。
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().graphicsLayer {
+            val progress = shell.bottom.bottomTabBarProgress.value
+            alpha = 1f - progress
+            renderEffect = searchChromeBlur(progress)
+        }.padding(top = BottomBarEffectBoundsPadding)) {
+            HomeChromeSource(bottomBand) { MainShellNavigation(settings, shell, dark) }
         }
     }
 }
@@ -161,6 +203,4 @@ private fun Modifier.searchTabBarMotion(shell: MainShellState) = graphicsLayer {
     translationY = 96.dp.toPx() * progress
     scaleX = 1f - 0.4f * progress
     scaleY = scaleX
-    alpha = 1f - progress
-    renderEffect = searchChromeBlur(progress)
 }
