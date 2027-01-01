@@ -1164,6 +1164,13 @@ window.SETTINGS_CATALOG = [
             "title": "huocai250",
             "storage": "none",
             "default": ""
+          },
+          {
+            "pref_name": "contributor_fantasy529",
+            "type": "developer",
+            "title": "Fantasy529",
+            "storage": "none",
+            "default": ""
           }
         ]
       },

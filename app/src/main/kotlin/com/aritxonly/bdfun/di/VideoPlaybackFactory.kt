@@ -75,6 +75,12 @@ internal class VideoPlaybackFactory(
             ), container.mediaControls, decoderMode)
     }
 
+    fun audioPreview(context: Context, bvid: String,
+        status: (com.aritxonly.bdfun.core.application.AudioPreviewStatus) -> Unit,
+    ): com.aritxonly.bdfun.core.application.AudioPreviewController =
+        com.aritxonly.bdfun.infra.playback.Media3AudioPreview(context, BiliApi.UA,
+            mapOf("Referer" to "https://www.bilibili.com/video/$bvid/"), status)
+
     fun createInlinePlayback(context: Context, bvid: String, muted: Boolean): com.aritxonly.bdfun.ui.InlinePlaybackRuntime {
         val controller = com.aritxonly.bdfun.infra.playback.Media3InlinePlaybackController(context, muted, BiliApi.UA,
             mapOf("Referer" to "https://www.bilibili.com/video/$bvid/"))

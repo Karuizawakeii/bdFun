@@ -36,7 +36,7 @@ internal class AppContainer(
             com.aritxonly.bdfun.infra.storage.AndroidVideoCacheStorage(app),
             com.aritxonly.bdfun.infra.bili.BiliVideoCacheTransfer(),
             CoroutineScope(SupervisorJob() + Dispatchers.IO), Dispatchers.Main.immediate,
-            { CacheService.start(app) }).also { it.initialize() }
+            { CacheService.start(app) }, refreshSource = this::refreshCacheSource).also { it.initialize() }
     }
     val loginStatus: LoginStatus = LoginStatus { api.isLoggedIn }
     /** 视频页「回到首页」需要跨 Activity 通知主壳切回推荐页。 */

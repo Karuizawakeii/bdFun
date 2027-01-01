@@ -56,7 +56,12 @@ internal data class HomePageWindow(
                 previous.canScrollBackward
         }
         // 返回、旋转和分屏会改变可见行数，单纯重新布局不算滚到了末尾。
-        if (previous == null || previous.viewport != viewport || previous.last == last) return false
+        if (previous == null || previous.viewport != viewport) return false
+        // 首屏缓存可能只比视口高一点，页脚已露出，滑到底时最后一项的索引不变。
+        if (previous.last == last) {
+            return previous.canScrollForward && !canScrollForward && last == contentCount &&
+                previous.total == total && previous.boundary == boundary
+        }
         val threshold = if (optimized) maxOf(2, visibleCount * 2) else 2
         return last >= contentCount - threshold
     }

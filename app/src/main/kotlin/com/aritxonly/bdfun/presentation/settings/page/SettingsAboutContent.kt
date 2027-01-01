@@ -21,7 +21,7 @@ internal fun SettingsAboutContent(session: SettingsBrowserSession, values: Map<S
     val scroll = rememberScrollState()
     if (!session.navigation.searching) TrackTeakPageScroll(scroll)
     // 参考 HyperIsland：光晕在 389dp 的滚动距离内淡出。
-    val distance = with(LocalDensity.current) { 389.dp.toPx() }
+    val distance = with(LocalDensity.current) { AboutFadeDistance.toPx() }
     val progress by remember(scroll, distance) { derivedStateOf { (scroll.value / distance).coerceIn(0f, 1f) } }
     Box(modifier) {
         if (com.aritxonly.teakui.theme.TeakUiStyle.isClassic) {

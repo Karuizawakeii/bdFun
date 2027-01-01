@@ -23,16 +23,17 @@ class PrivateChatLaunchRegression : Instrumentation() {
 
     override fun callActivityOnCreate(activity: Activity, icicle: Bundle?) {
         super.callActivityOnCreate(activity, icicle)
-        if (suite == "return-tail" && activity is VideoActivity) {
+        if (suite in setOf("return-tail", "return-handoff") && activity is VideoActivity) {
             if (playbackBvid == null) activity.showReturnTestContent()
             activity.sampleOpeningFrames()
         }
     }
 
     override fun onStart() {
+        if (suite == "live-launch") { verifyLiveLaunch(); return }
         if (suite == "feed-detail-panes") { verifyFeedDetailPanes(); return }
         if (suite == "auto-card-radius") { verifyAutoCardRadius(); return }
-        if (suite == "return-tail") {
+        if (suite in setOf("return-tail", "return-handoff")) {
             val cardMode = when (material) {
                 "home-radius-timing" -> ReturnCard.HomeTwoColumn
                 "home-adaptive-radius-timing" -> ReturnCard.HomeAdaptive
@@ -50,6 +51,7 @@ class PrivateChatLaunchRegression : Instrumentation() {
         if (suite == "library-slide") { verifyLibrarySlide(); return }
         if (suite == "origin-switch") { AdaptiveShellRegression(this, "device").verifyOriginSwitch(); return }
         if (suite == "origin-chrome-press") { AdaptiveShellRegression(this, "device").verifyOriginChromePress(); return }
+        if (suite == "music-search") { verifyMusicSearch(); return }
         if (suite == "mirror") { verifyMirrorOutput(); return }
         if (suite == "scroll-material") { AdaptiveShellRegression(this, "device").verifyScrollMaterial(); return }
         if (suite == "origin-pages") { AdaptiveShellRegression(this, "device").verifyOriginPages(); return }

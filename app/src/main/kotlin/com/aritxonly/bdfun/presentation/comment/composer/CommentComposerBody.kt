@@ -36,6 +36,7 @@ internal fun CommentComposerBody(
         CommentEditorSheet(
             expanded = content.snapshot.editing, showEmoji = content.snapshot.showEmoji, bottomRaise = raise,
             modifier = modifier,
+            backProgress = LocalVideoPageState.current.replyBackProgress,
             trigger = { ComposerTrigger("发一条友善的评论", actions::openEditor) },
             field = { field(true) },
             header = {

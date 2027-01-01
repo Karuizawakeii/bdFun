@@ -35,6 +35,7 @@ internal fun CommentEditorSheet(
     onPickEmoji: (String) -> Unit,
     status: @Composable () -> Unit,
     header: @Composable () -> Unit = {},
+    backProgress: Float? = null,
 ) {
     val density = LocalDensity.current
     val surface = composerSurfaceColor()
@@ -52,7 +53,6 @@ internal fun CommentEditorSheet(
     }
     val progress = if (showEmoji && expanded) 1f else
         ((ime - nav) / (keyboardHeight - nav).coerceAtLeast(1.dp)).coerceIn(0f, 1f)
-    val backProgress = LocalVideoPageState.current.replyBackProgress
     val closing = !expanded || (!showEmoji && hadDockedIme && target <= nav)
     Box(modifier.fillMaxWidth()) {
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {

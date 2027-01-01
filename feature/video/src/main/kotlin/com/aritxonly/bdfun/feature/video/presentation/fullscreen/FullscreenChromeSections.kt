@@ -93,10 +93,10 @@ private fun FullscreenVideoTitle(title: String, modifier: Modifier) {
             fontWeight = FontWeight.Normal,
             maxLines = 1,
             softWrap = false,
-            modifier = modifier.basicMarquee(
+            modifier = modifier.fadingMarquee(Modifier.basicMarquee(
                 iterations = Int.MAX_VALUE, initialDelayMillis = 1200,
                 repeatDelayMillis = 1200, velocity = 36.dp,
-            ),
+            )),
         )
     }
 }
@@ -186,7 +186,7 @@ internal fun FullscreenHeaderActions(info: FullscreenPlayerInfo, actions: Fullsc
             active = info.liked,
             animatePress = true,
             glyphYOffset = 1.dp,
-            yOffset = (-7).dp,
+            yOffset = (-8).dp,
             xOffset = (-7).dp,
             countYOffset = 8.dp,
             onClick = actions.onLike,

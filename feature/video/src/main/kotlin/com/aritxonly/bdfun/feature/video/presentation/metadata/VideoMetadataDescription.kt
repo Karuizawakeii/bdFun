@@ -97,10 +97,11 @@ internal fun VideoMetadataDescription(
 ) {
     val colors = MiuixTheme.colorScheme
     val tapFeedback = com.aritxonly.teakui.theme.rememberTeakTapFeedback()
+    val descriptionTags = tags.filterNot { it.type == "topic" }
     var selecting by remember(descText) { mutableStateOf(false) }
-    if (tags.isNotEmpty()) {
+    if (descriptionTags.isNotEmpty()) {
         // 有标签时必须有展开入口，即使简介本身只有一行、甚至没有简介。
-        androidx.compose.runtime.LaunchedEffect(tags.size) { description.expandable = true }
+        androidx.compose.runtime.LaunchedEffect(descriptionTags.size) { description.expandable = true }
     }
     if (selecting && descText != null) {
         Spacer(Modifier.height(2.dp))
@@ -109,11 +110,11 @@ internal fun VideoMetadataDescription(
             DescriptionSelectionText(descText, colors.onBackgroundVariant, Modifier.fillMaxWidth().padding(start = 1.dp)) {
                 selecting = false
             }
-            if (tags.isNotEmpty()) VideoTagFlow(tags, slots.onSearchTag)
+            if (descriptionTags.isNotEmpty()) VideoTagFlow(descriptionTags, slots.onSearchTag)
         }
         return
     }
-    if (descText != null || tags.isNotEmpty()) {
+    if (descText != null || descriptionTags.isNotEmpty()) {
         Spacer(Modifier.height(2.dp))
         androidx.compose.foundation.layout.Column(
             Modifier.fillMaxWidth()
@@ -139,8 +140,8 @@ internal fun VideoMetadataDescription(
                 modifier = Modifier.fillMaxWidth().padding(start = 1.dp),
                 slots = slots,
                 mentions = mentions,
-                trailing = if (tags.isNotEmpty()) {
-                    { VideoTagFlow(tags, slots.onSearchTag, description.expanded) }
+                trailing = if (descriptionTags.isNotEmpty()) {
+                    { VideoTagFlow(descriptionTags, slots.onSearchTag, description.expanded) }
                 } else null,
             )
         }

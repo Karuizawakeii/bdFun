@@ -40,6 +40,7 @@ internal fun CacheRow(
     onOpen: (coverRadiusPx: Float) -> Unit,
     onExportMp4: () -> Unit,
     exporting: Boolean,
+    onRetry: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val cover = rememberCoverClip()
@@ -50,7 +51,9 @@ internal fun CacheRow(
     val view = LocalView.current
     val bounds = remember(view) { CardBoundsHolder(view) }
     val press = remember(entry.id) { CardPressPoint() }
+    val failed = entry.status == CacheStatus.Failed
     val menuItems = buildList {
+        if (failed) add(TeakMorphMenuItem("重试", onClick = onRetry))
         if (completed) add(TeakMorphMenuItem(if (exporting) "正在导出…" else "导出为MP4", enabled = !exporting, onClick = onExportMp4))
         add(TeakMorphMenuItem("删除", danger = true, enabled = !exporting, onClick = onDelete))
     }
@@ -74,8 +77,12 @@ internal fun CacheRow(
             .combinedClickable(
                 interactionSource = null,
                 indication = null,
-                enabled = completed || selection != null || onLongPress != null,
-                onClick = { if (selection != null) onSelect() else if (completed) onOpen(cover.radiusPx()) },
+                enabled = completed || failed || selection != null || onLongPress != null,
+                onClick = {
+                    if (selection != null) onSelect()
+                    else if (completed) onOpen(cover.radiusPx())
+                    else if (failed) onRetry()
+                },
                 onLongClick = onLongPress,
             )
             .padding(vertical = 6.dp),

@@ -34,6 +34,10 @@ internal class XiaomiTransition private constructor(
     }
 
     companion object {
+        // 同一调试包在同一设备上对照原来的 finish 时序。
+        internal val legacyReturn get() = BuildConfig.DEBUG &&
+            android.util.Log.isLoggable("BdFunReturnLegacy", android.util.Log.VERBOSE)
+
         private const val EXTRA = "bdfun.scale203"
         private val pending = mutableMapOf<Long, Frame>()
 
@@ -75,6 +79,7 @@ internal class XiaomiTransition private constructor(
     private var animator: ValueAnimator? = null
     internal var closing = false
         private set
+    private var returnWindow: ReturnWindow? = null
     private var previewing = false
     private var opened = false
     internal val running get() = !opened || closing || previewing || animator != null
@@ -134,7 +139,10 @@ internal class XiaomiTransition private constructor(
     private var layers: OneTakeLayers? = null
 
     fun close(finish: () -> Unit): Boolean {
-        if (closing) return true
+        if (closing) {
+            returnWindow?.complete()
+            return true
+        }
         if (!AppGraph.settings.animationsEnabled || !activity.hasWindowFocus() || activity.isInPictureInPictureMode) return false
         closing = true
         // 仅在确认返回后暂停详情重组。手势预览和取消期间播放器照常更新。
@@ -156,16 +164,48 @@ internal class XiaomiTransition private constructor(
         // 当前帧先提交合成，窗口管理器的同步 IPC 不阻塞本帧的绘制。
         handler.post {
             if (!activity.isDestroyed && !activity.isFinishing) {
-                end()
+                androidx.core.os.trace("OneTake.finish") { end() }
                 // 详情已完全透明且列表接管了回弹。把 Media3 等待解码器解绑
                 // 与窗口销毁分开；预览、取消和后台接管均不走这里。
                 if (activity.isFinishing && !AppGraph.settings.continueAfterVideoExit) {
                     parent.postOnAnimation {
-                        if (!activity.isDestroyed) activity.closingOutput?.get()?.clearClosingSurface()
+                        if (!activity.isDestroyed) androidx.core.os.trace("OneTake.clearSurface") {
+                            activity.closingOutput?.get()?.clearClosingSurface()
+                        }
                     }
                 }
             }
         }
+    }
+
+    private fun prepareSource(layer: OneTakeLayers): Boolean {
+        // 详情仍然完整遮挡下层，先让系统恢复来源窗口的 Surface 和布局。
+        // 预览/取消不触发来源 Activity 的生命周期。
+        return activity is VideoActivity && layer.closeDuration == Scale203.WINDOW_CLOSE_MS &&
+            !legacyReturn && frame.target?.let { target ->
+                val owner = target.owner.get()
+                owner != null && !owner.isDestroyed && !owner.isFinishing && owner.taskId == activity.taskId &&
+                    target.item.get()?.position() != null
+            } == true &&
+            activity.setTranslucent(true)
+    }
+
+    private fun handOff(
+        activity: VideoActivity, parent: FrameLayout, next: ReturnTail, wakeSource: Boolean, end: () -> Unit,
+    ) {
+        val finishVideo = {
+            if (!activity.isDestroyed && !AppGraph.settings.continueAfterVideoExit) {
+                activity.returnDisposal?.deferUntilIdle(next.parent)
+            }
+            finishAfterDraw(activity, parent, end)
+        }
+        // 后台接管依赖播放器的 onDispose，不能把它推迟到回弹结束。
+        val background = com.aritxonly.bdfun.ui.BackgroundPlayback
+        val handingOff = background.ownsForeground(activity) && background.state.value.handOffRequested
+        if (wakeSource && !handingOff && next.canPresent()) {
+            returnWindow = ReturnWindow(activity, next.parent, next::canPresent, finishVideo)
+            returnWindow?.awaitSource()
+        } else finishVideo()
     }
 
     private fun animate(open: Boolean, end: () -> Unit) {
@@ -182,6 +222,7 @@ internal class XiaomiTransition private constructor(
         // 展开尚未完成就返回，首帧沿用当前封面透明度，避免突然露出播放器。
         val startAlpha = if (restoring) 0f else if (open) 1f else layer.thumbnailAlpha
         layer.update(from, startAlpha)
+        val wakeSource = !open && prepareSource(layer)
         var tail: ReturnTail? = null
         var prepared: ReturnTail? = null
         var attempted = false
@@ -193,9 +234,11 @@ internal class XiaomiTransition private constructor(
                 // 同一个时钟跨窗口运行。预测性返回和详情仍可见的帧始终由原窗口绘制。
                 val active = tail
                 if (active != null) {
-                    // finish 到列表首帧之间，系统可能继续合成旧窗口。两边绘制同一时刻，
+                    // 列表提交前系统仍在合成旧窗口。两边绘制同一时刻，
                     // 避免视频窗口停在交接帧、列表出现时突然跳到回弹末段。
-                    if (!active.presenting && layers === layer && parent.isShown) layer.animateFrame(false, time, from, startAlpha)
+                    if (!(returnWindow?.yielded ?: active.presenting) && layers === layer && parent.isShown) {
+                        layer.animateFrame(false, time, from, startAlpha)
+                    }
                     active.draw(time)
                     return@addUpdateListener
                 }
@@ -210,13 +253,10 @@ internal class XiaomiTransition private constructor(
                     val next = prepared
                     if (next != null && layer.page.alpha == 0f && next.attach()) {
                         tail = next
-                        if (!AppGraph.settings.continueAfterVideoExit) {
-                            activity.returnDisposal?.deferUntilIdle(next.parent)
-                        }
                         next.draw(time)
                         animator = null // 详情销毁时不再取消列表持有的动画。
                         finishAnimation()
-                        finishAfterDraw(activity, parent, end)
+                        handOff(activity, parent, next, wakeSource, end)
                     }
                 }
             }
@@ -224,6 +264,7 @@ internal class XiaomiTransition private constructor(
                 override fun onAnimationEnd(animation: Animator) {
                     tail?.let {
                         it.remove()
+                        returnWindow?.afterLastDraw(it.scrolled)
                         return
                     }
                     animator = null
@@ -275,10 +316,17 @@ internal class XiaomiTransition private constructor(
         }
         private val layer = OneTakeLayers(host, View(parent.context), frame, false, Color.BLACK,
             parent.rootWindowInsets.deviceCornerRadiusPx())
+        var scrolled = false
+            private set
         var presenting = false
             private set
         private var removed = false
         private var time = 0f
+
+        fun canPresent() = !removed && parent.isHardwareAccelerated && parent.isShown &&
+            parent.width == frame.width && parent.height == frame.height &&
+            target.owner.get()?.let { !it.isFinishing && !it.isDestroyed } == true &&
+            target.item.get()?.let { it.hostView?.rootView === parent.rootView && it.position() != null } == true
 
         fun attach(): Boolean {
             val owner = target.owner.get() ?: return false
@@ -297,6 +345,7 @@ internal class XiaomiTransition private constructor(
 
         // 同一帧只算一次几何位置，避免先按旧坐标更新、列表放置后再重算。
         private fun drawAt(position: Offset) {
+            if (position != target.origin) scrolled = true
             layer.moveTo(position - target.origin)
             layer.animateFrame(false, time, from, startAlpha)
         }
@@ -320,6 +369,8 @@ internal class XiaomiTransition private constructor(
     }
 
     fun dispose() {
+        returnWindow?.complete()
+        returnWindow = null
         finishAnimation()
         stopAnimator()
         // 已交接的窗口随 Activity 销毁，无需再次显示详情、拆层并触发布局。

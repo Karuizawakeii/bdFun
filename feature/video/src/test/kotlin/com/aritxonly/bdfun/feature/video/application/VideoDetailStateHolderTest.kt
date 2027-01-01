@@ -80,6 +80,23 @@ class VideoDetailStateHolderTest {
             ),
         )
 
+    @Test fun previewRequiresMatchingMvAndIndependentAudio() = runBlocking {
+        val videos = Fake().apply { detailResult = Outcome.Success(sampleDetail()) }
+        val playback = PlaybackFake()
+        val preview = VideoAudioPreview(videos, playback)
+        val mv = VideoMusicMv(bvid = "one", aid = 42, cid = 12)
+        assertNull(preview.resolve(mv.copy(bvid = ""), "auto", "base"))
+        assertTrue(videos.requests.isEmpty())
+        assertNull(preview.resolve(mv, "auto", "base"))
+        val info = PlayInfo(emptyList(), null, "video-only", 1000, emptyList())
+        playback.playInfoResult = Outcome.Success(info)
+        assertNull(preview.resolve(mv, "auto", "base"))
+        playback.playInfoResult = Outcome.Success(info.copy(audioUrl = "audio-only"))
+        assertNull(preview.resolve(mv.copy(cid = 13), "auto", "base"))
+        assertNull(preview.resolve(mv.copy(aid = 43), "auto", "base"))
+        assertEquals("audio-only", preview.resolve(mv, "auto", "base"))
+    }
+
     @Test fun manualTrackUsesAvailableStreamAndFailedChangeKeepsIt() = runBlocking {
         val detail = sampleDetail()
         val holder = holder(Fake())

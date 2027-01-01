@@ -89,6 +89,7 @@ class Media3PlaybackController(
         override fun onTracksChanged(tracks: Tracks) {
             // 杞ㄩ亾琛ㄥ垰灏辩华鏃惰ˉ涓€娆℃寕璧风殑鎹㈡。锛涙崲妗ｆ湰韬笉浼氬啀閲嶅缓 MediaSource銆?
             pendingDashQuality?.let { quality -> applyDashVideoQuality(quality) }
+            refresh()
         }
         override fun onPlayerError(error: PlaybackException) {
             buffering.invalidate()
@@ -137,7 +138,7 @@ class Media3PlaybackController(
         val next = reducePlaybackSnapshot(mutableState.value,
             phase, player.isPlaying, player.playWhenReady, player.currentPosition,
             player.bufferedPosition, player.duration, player.playbackParameters.speed,
-        ).copy(videoWidth = videoSize.width.coerceAtLeast(0), videoHeight = videoSize.height.coerceAtLeast(0))
+        ).copy(videoFrame = videoSize.toPlaybackVideoFrame(player.videoFormat))
         if (next != mutableState.value) mutableState.value = next
         return mutableState.value
     }

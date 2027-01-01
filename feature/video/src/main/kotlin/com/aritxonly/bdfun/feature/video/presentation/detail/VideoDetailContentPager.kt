@@ -34,6 +34,7 @@ fun androidx.compose.foundation.layout.BoxScope.VideoDetailContentPager(
         }
     }
     val tailSlots = slots.tail
+    val onSearchTag = slots.metadata().slots.onSearchTag
     val collapseConnection = inlineLayout.collapseConnection
     val maxSheetHeight = tailSlots.sheetHeight()
     androidx.compose.runtime.CompositionLocalProvider(LocalDescriptionMotion provides description) {
@@ -44,7 +45,7 @@ fun androidx.compose.foundation.layout.BoxScope.VideoDetailContentPager(
         tail = {
             // 分P/收藏/更多/投屏统一以播放器下沿为最高点：顶边刚好贴着视频底部那条线，
             // 不再额外扣 32dp（拖拽条 + 间隙），否则永远差一截。
-            videoScreenTail(content, metaReady, showRelated, colors.onBackgroundVariant, actions, tailSlots, maxSheetHeight)
+            videoScreenTail(content, metaReady, showRelated, colors.onBackgroundVariant, actions, tailSlots, maxSheetHeight, onSearchTag)
         },
         comments = { paneWidth ->
             VideoScreenComments(request, presentation, pager, inlineLayout, pageUi, content, paneWidth, slots)
@@ -79,7 +80,7 @@ private fun VideoScreenMetadata(
 private fun androidx.compose.foundation.lazy.LazyListScope.videoScreenTail(
     content: VideoScreenContent, metaReady: Boolean, showRelated: Boolean,
     textColor: Color, actions: VideoDetailRenderActions, tailSlots: VideoDetailTailSlots,
-    maxSheetHeight: androidx.compose.ui.unit.Dp,
+    maxSheetHeight: androidx.compose.ui.unit.Dp, onSearchTag: (String) -> Unit,
 ) {
     val detail = content.read.detail
     val currentCid = content.selection.cid
@@ -91,7 +92,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.videoScreenTail(
             actions.onToggleSeasonFavorite, pgc = detail.isPgc)
     } else null
     videoLocalCollection(content.read.localItems, content.read.localTitle, detail, metaReady, tailSlots, maxSheetHeight, actions.onLocalItem)
-    videoDetailTail(detail, metaReady, currentCid, error, related to content.metadata.music,
+    videoDetailTail(detail, metaReady, currentCid, error, VideoTailContent(related, content.metadata.music, content.metadata.tags, onSearchTag),
         textColor, actions.onPage,
         onRelated = actions.onRelated, slots = tailSlots, maxSheetHeight = maxSheetHeight, subscription = subscription,
         onCollectionPage = actions.onCollectionPage)

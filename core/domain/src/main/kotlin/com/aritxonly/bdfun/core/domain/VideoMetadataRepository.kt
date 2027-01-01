@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun.core.domain
 
 import com.aritxonly.bdfun.core.common.Outcome
+import com.aritxonly.bdfun.core.common.AppError
 import com.aritxonly.bdfun.core.model.video.*
 
 data class DanmakuSendAppearance(val vipColor: Boolean = false, val upIdentity: Boolean = false)
@@ -33,6 +34,9 @@ interface VideoMetadataRepository {
     /** 视频标签（话题/BGM/普通标签），接口与 PiliPlus 的 videoTags 一致。 */
     suspend fun tags(bvid: String): Outcome<List<VideoTag>>
     suspend fun music(aid: Long, cid: Long): Outcome<List<VideoMusic>> = Outcome.Success(emptyList())
+    suspend fun musicDetail(musicId: String, aid: Long, cid: Long): Outcome<VideoMusicDetail> = Outcome.Failure(AppError.Unknown("暂不支持音乐详情"))
+    suspend fun updateMusicWish(musicId: String, wish: Boolean): Outcome<Unit> = Outcome.Failure(AppError.Unknown("暂不支持想听"))
+    suspend fun musicVideos(musicId: String): Outcome<List<VideoItem>> = Outcome.Failure(AppError.Unknown("暂不支持音乐视频"))
     suspend fun chapters(aid: Long, cid: Long): Outcome<List<VideoChapter>> = Outcome.Success(emptyList())
     suspend fun subtitles(page: SubtitlePage): Outcome<List<SubtitleTrack>>
     suspend fun subtitleCues(url: String): Outcome<List<SubtitleCue>>

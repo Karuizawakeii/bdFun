@@ -1,0 +1,4 @@
+<resources>
+    <item type="id" name="one_take_return_window" />
+    <item type="id" name="one_take_return_disposal" />
+</resources>

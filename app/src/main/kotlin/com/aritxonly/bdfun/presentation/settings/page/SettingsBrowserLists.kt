@@ -21,6 +21,7 @@ import com.aritxonly.teakui.chrome.*
 import com.aritxonly.teakui.teakPinnedTitleBarHeight
 import top.yukonga.miuix.kmp.basic.Text
 import com.aritxonly.teakui.settings.TeakSettingsGroupCard
+import com.aritxonly.teakui.settings.TeakSettingsValueRow
 import com.aritxonly.teakui.settings.TeakNavigationPreference
 import com.aritxonly.teakui.settings.TeakSettingsSwitchRow
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -219,6 +220,9 @@ internal fun SettingsIndexedGroup(group: SettingsGroup, session: SettingsBrowser
                     }
                 }
             }
+        }
+        if (group.settings.any { it.prefName.startsWith("contributor_") }) {
+            item("contributor_notice") { TeakSettingsValueRow("如有遗漏，请联系开发者补充", "") }
         }
     }
 }

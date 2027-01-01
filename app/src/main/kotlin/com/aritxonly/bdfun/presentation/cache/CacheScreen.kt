@@ -97,6 +97,7 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
                         export.request(entry)
                     },
                     exporting = export.exportingId == entry.id,
+                    onRetry = { queue.retry(entry.id) },
                     onDelete = {
                         // 先声明是手动删除，列表随后自动扣掉这一项时才炸粒子。
                         particle.expectRemoval(listOf(entry.id))
