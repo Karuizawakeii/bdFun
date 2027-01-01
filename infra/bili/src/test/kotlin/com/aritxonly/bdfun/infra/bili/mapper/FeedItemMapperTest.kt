@@ -115,4 +115,33 @@ class FeedItemMapperTest {
             assertEquals(17, parseFeedItem(raw)!!.commentType); assertEquals(result.id, parseFeedItem(raw)!!.commentOid)
         }
     }
+
+    @Test fun authorPendantAndDecorationCardAreParsed() {
+        val raw = item()
+        val author = raw.getJSONObject("modules").getJSONObject("module_author")
+        author.put("pendant", JSONObject().put("image", "//img/pendant.png"))
+        author.put(
+            "decorate",
+            JSONObject().put("card_url", "//img/card.png")
+                .put("fan", JSONObject().put("num_str", "NO.0012").put("color", "#B397FF")),
+        )
+        val result = parseFeedItem(raw)!!
+        assertEquals("https://img/pendant.png", result.author.pendantImage)
+        assertTrue(result.decoration.hasCard)
+        assertEquals("https://img/card.png", result.decoration.cardImage)
+        assertEquals("NO.0012", result.decoration.number)
+        assertEquals("#B397FF", result.decoration.color)
+
+        // 旧字段 decoration_card 与 num_desc 也能回退。
+        author.remove("decorate")
+        author.put(
+            "decoration_card",
+            JSONObject().put("card_url", "https://img/card2.png")
+                .put("fan", JSONObject().put("num_desc", 42).put("color", "#FFFFFF")),
+        )
+        val fallback = parseFeedItem(raw)!!
+        assertEquals("https://img/card2.png", fallback.decoration.cardImage)
+        assertEquals("42", fallback.decoration.number)
+        assertEquals("#FFFFFF", fallback.decoration.color)
+    }
 }

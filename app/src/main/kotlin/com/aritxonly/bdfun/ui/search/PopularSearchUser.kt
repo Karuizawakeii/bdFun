@@ -52,10 +52,13 @@ private fun PopularSearchUser(user: SearchUser, onOpenUser: (SearchUser) -> Unit
         Row(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) {
             onOpenUser(user)
         }, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp)) {
-                AsyncImage(rememberImageRequest(user.face), user.name, Modifier.fillMaxSize().clip(CircleShape))
-
-            }
+            PendantAvatar(
+                url = user.face,
+                size = 48.dp,
+                badgeSize = 14.dp,
+                vipStatus = if (user.vip == true) 1 else 0,
+                officialType = user.officialType,
+            )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

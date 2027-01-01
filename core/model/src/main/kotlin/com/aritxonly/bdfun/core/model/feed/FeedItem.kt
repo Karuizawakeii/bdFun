@@ -16,6 +16,8 @@ data class FeedItem(
     val attachments: FeedAttachments = FeedAttachments(),
     val imageAspectRatios: Map<String, Double?> = emptyMap(),
     val richText: FeedRichText = FeedRichText(),
+    /** 动态作者（module_author）的装扮：头像框与动态背景卡。 */
+    val decoration: FeedDecoration = FeedDecoration(),
 ) {
     val mentions get() = richText.mentions
     val emotes get() = richText.emotes
@@ -54,7 +56,21 @@ data class FeedItemAuthor(
     val authorVip: Boolean = false,
     /** 动态发布 IP 属地（接口 `module_author.pub_location_text`）。 */
     val ipLocation: String = "",
+    /** 作者佩戴的头像框（module_author.pendant.image）。 */
+    val pendantImage: String = "",
 )
+
+/**
+ * 动态卡片背景装扮：接口 module_author.decorate / decoration_card。
+ * cardImage 为背景卡图；number 是编号字符串（fan.num_str，含前缀，单行显示）；color 为编号色。
+ */
+data class FeedDecoration(
+    val cardImage: String = "",
+    val number: String = "",
+    val color: String = "",
+) {
+    val hasCard: Boolean get() = cardImage.isNotBlank()
+}
 
 data class FeedCounts(
     val like: Int,

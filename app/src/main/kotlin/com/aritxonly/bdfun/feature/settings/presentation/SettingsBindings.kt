@@ -134,6 +134,8 @@ open class SettingsBindings internal constructor(
     override var bluetoothLatencyEnabled: Boolean by projection.property("btLatencyEnabledState", { controller.bluetoothLatencyEnabled }, { controller.bluetoothLatencyEnabled = it })
     override var recommendWeb: Boolean by projection.property("recommendWebState", { controller.recommendWeb }, { controller.recommendWeb = it })
     override var showIpLocation: Boolean by projection.property("showIpLocationState", { controller.showIpLocation }, { controller.showIpLocation = it })
+    override var showDecoration: Boolean by projection.property("showDecorationState", { controller.showDecoration }, { controller.showDecoration = it })
+    override var showFansMedal: Boolean by projection.property("showFansMedalState", { controller.showFansMedal }, { controller.showFansMedal = it })
     override var showViewerCount: Boolean by projection.property("showViewerCountState", { controller.showViewerCount }, { controller.showViewerCount = it })
     override var showHotSearch: Boolean by projection.property("showHotSearchState", { controller.showHotSearch }, { controller.showHotSearch = it })
     override var showSearchHistory: Boolean by projection.property("showSearchHistoryState", { controller.showSearchHistory }, { controller.showSearchHistory = it })

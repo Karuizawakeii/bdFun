@@ -43,7 +43,9 @@ data class UserProfileDecoration(
     /** 空间页资料：认证标题 / 等级经验（接口没有时为空 / 0）。 */
     val officialTitle: String = "",
     val officialDesc: String = "",
-    val officialType: Int = 0,
+    val officialType: Int = -1,
+    /** 空间头像框（acc/info 的 pendant.image，缺失时回退 app card.pendant.image）。 */
+    val pendantImage: String = "",
     val fansMedalName: String = "",
     val fansMedalLevel: Int = 0,
     val fansMedalColor: Int = 0,

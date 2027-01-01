@@ -58,13 +58,15 @@ internal fun CommentImagePreviewSheet(
     val dark = colors.background.luminance() < 0.5f
     val context = LocalContext.current
     val emoteState = LocalRichTextDependencies.current.emotes
+    val showDecoration = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.showDecoration
+    val showFansMedal = com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings.current.showFansMedal
     var card by remember(content, contentAncestors) { mutableStateOf<CommentImageCardData?>(null) }
-    LaunchedEffect(content, contentAncestors, videoTitle, videoCover, videoPubdate, dark) {
+    LaunchedEffect(content, contentAncestors, videoTitle, videoCover, videoPubdate, dark, showDecoration, showFansMedal) {
         card = null
         emoteState.ensure()
         card = CommentImageSaver.prepare(
             context, content, videoTitle, videoCover, videoPubdate, emoteState.byText, dark = dark,
-            ancestors = contentAncestors,
+            ancestors = contentAncestors, showDecoration = showDecoration, showFansMedal = showFansMedal,
         )
     }
     val rendered = remember(card) { card?.let { CommentImageCardRenderer.renderBase(it) } }

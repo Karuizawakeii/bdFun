@@ -19,6 +19,10 @@ data class LiveChatMessage(
     val emotes: Map<String, String> = emptyMap(),
     /** 文内表情尺寸：token → 高（dp）。 */
     val emoteHeights: Map<String, Int> = emptyMap(),
+    /** 超级留言用户头像；其它消息为空。 */
+    val avatar: String = "",
+    /** 超级留言头像框（user_info.face_frame）；未佩戴为空。 */
+    val faceFrame: String = "",
 ) {
     val medalName get() = badge.name
     val medalLevel get() = badge.level

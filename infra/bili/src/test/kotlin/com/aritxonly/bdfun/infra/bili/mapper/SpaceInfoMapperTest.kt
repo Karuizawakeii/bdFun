@@ -94,4 +94,13 @@ class SpaceInfoMapperTest {
         assertEquals(listOf("first", "skip", "first"), seen); assertEquals(listOf(video, video), result.videos)
         assertEquals(3, result.videoCount)
     }
+
+    @Test fun spacePendantIsReadAndMissingOfficialStaysAbsent() {
+        val p = payloads()
+        p.info.getJSONObject("pendant").put("image", "//i0.hdslb.com/bfs/face/pendant.png")
+        p.info.remove("official")
+        val profile = map(p).profile
+        assertEquals("https://i0.hdslb.com/bfs/face/pendant.png", profile.decoration.pendantImage)
+        assertEquals(-1, profile.officialType)
+    }
 }

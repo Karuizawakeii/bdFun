@@ -42,6 +42,7 @@ private fun mapSpaceProfile(payloads: SpacePayloadsDto, likes: Long): UserProfil
     val appSpace = payloads.appSpace
     val medal = info.optJSONObject("fans_medal")?.optJSONObject("medal")
     val official = info.optJSONObject("official")
+    val pendant = info.optJSONObject("pendant") ?: appSpace?.optJSONObject("card")?.optJSONObject("pendant")
     val (vipStatus, vipLabel) = readSpaceVip(appSpace)
     val charge = readSpaceCharge(appSpace)
     return UserProfile(
@@ -63,7 +64,8 @@ private fun mapSpaceProfile(payloads: SpacePayloadsDto, likes: Long): UserProfil
             bannerFallbacks = spaceBannerCandidates(appSpace, info).drop(1),
             officialTitle = official?.s("title").orEmpty(),
             officialDesc = official?.s("desc").orEmpty(),
-            officialType = official?.optInt("type", 0) ?: 0,
+            officialType = official?.optInt("type", -1) ?: -1,
+            pendantImage = decorationUrl(pendant?.s("image").orEmpty()),
             fansMedalName = medal?.s("medal_name").orEmpty(),
             fansMedalLevel = medal?.optInt("level", 0) ?: 0,
             fansMedalColor = medal?.optInt("medal_color", 0) ?: 0,

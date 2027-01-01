@@ -42,12 +42,14 @@ internal fun parseFeedItem(item: JSONObject, allowOrig: Boolean = true): FeedIte
             face = avatar(author.s("face"), 120),
             mid = author.l("mid"),
             authorVip = author.optJSONObject("vip")?.optInt("vipType", 0) == 2,
+            pendantImage = author.optJSONObject("pendant")?.s("image").orEmpty().let(::decorationUrl),
             ipLocation = author.s("pub_location_text")
             .ifBlank { author.s("pub_location") }
             .ifBlank { author.s("ip_location") }
             .ifBlank { author.s("location") },
         ),
         time = author.s("pub_time"),
+        decoration = parseFeedDecoration(author),
         text = text,
         richText = feedRichText(if (desc.isNotBlank()) description else major.opus?.optJSONObject("summary")),
         images = images.keys.toList(),
@@ -137,4 +139,22 @@ private fun pgcId(pgc: JSONObject?, vararg keys: String): Long {
         else -> pgcEpisodePathPattern.find(uri) ?: pgcEpisodeQueryPattern.find(uri)
     }
     return pattern?.groupValues?.getOrNull(1)?.toLongOrNull() ?: 0L
+}
+
+/**
+ * 动态卡片背景装扮：module_author.decorate（旧字段 decoration_card）里的 card_url 与 fan。
+ * fan.num_str 是含前缀的单行编号，fan.color 是编号颜色（"#RRGGBB"）。
+ */
+private fun parseFeedDecoration(author: JSONObject): FeedDecoration {
+    val decorate = author.optJSONObject("decorate") ?: author.optJSONObject("decoration_card")
+        ?: return FeedDecoration()
+    val fan = decorate.optJSONObject("fan")
+    val number = listOf("num_str", "num_desc")
+        .firstNotNullOfOrNull { key -> fan?.opt(key)?.toString()?.takeIf { it.isNotBlank() } }
+        .orEmpty()
+    return FeedDecoration(
+        cardImage = decorationUrl(decorate.s("card_url")),
+        number = number,
+        color = fan?.opt("color")?.toString().orEmpty(),
+    )
 }

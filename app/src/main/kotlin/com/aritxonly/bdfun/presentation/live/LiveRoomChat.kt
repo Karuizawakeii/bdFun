@@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,12 +40,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import com.aritxonly.bdfun.AppAccent
+import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import com.aritxonly.bdfun.core.model.live.LiveChatKind
 import com.aritxonly.bdfun.core.model.live.LiveChatMessage
 import com.aritxonly.teakui.chrome.BindTeakPageScrollState
 import com.kyant.shapes.Capsule
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun LiveChatList(
@@ -127,19 +132,23 @@ internal fun LiveChatRow(message: LiveChatMessage) {
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Text(
-                text = message.amountText.orEmpty(),
-                color = AppAccent,
-                fontSize = 13.2.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Spacer(Modifier.width(8.dp))
+            LiveSuperChatAvatar(message.avatar, message.faceFrame)
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    text = message.uname,
-                    color = Color.White.copy(alpha = 0.7f),
-                    fontSize = 13.2.sp,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = message.amountText.orEmpty(),
+                        color = AppAccent,
+                        fontSize = 13.2.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = message.uname,
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 13.2.sp,
+                    )
+                }
                 Text(
                     text = message.text,
                     color = Color.White,
@@ -149,6 +158,38 @@ internal fun LiveChatRow(message: LiveChatMessage) {
         }
 
         LiveChatKind.DANMAKU -> ChatDanmaku(message)
+    }
+}
+
+/**
+ * 超级留言头像：45dp 圆形头像，头像框（user_info.face_frame）按 1.16 倍居中叠在上层，
+ * 与 PiliPlus 的 superchat_card 一致。
+ */
+@Composable
+private fun LiveSuperChatAvatar(avatar: String, faceFrame: String) {
+    val colors = MiuixTheme.colorScheme
+    val showDecoration = LocalSettingsBindings.current.showDecoration
+    val frame = faceFrame.takeIf { showDecoration && it.isNotBlank() }
+    Box(Modifier.size(45.dp), contentAlignment = Alignment.Center) {
+        if (avatar.isNotBlank()) {
+            AsyncImage(
+                model = rememberImageRequest(avatar),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier
+                    .size(45.dp)
+                    .clip(CircleShape)
+                    .background(colors.surfaceContainerHigh),
+            )
+        }
+        if (frame != null) {
+            AsyncImage(
+                model = rememberImageRequest(frame),
+                contentDescription = "头像框",
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.requiredSize(45.dp * 1.16f),
+            )
+        }
     }
 }
 

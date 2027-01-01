@@ -58,17 +58,16 @@ internal fun SearchUserRow(user: SearchUser, onClick: () -> Unit) {
             .padding(horizontal = 4.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 外圈 52dp、头像 48dp：圆形裁剪与描边都留出 2dp 余量，头像不会被切掉一圈。
+        // 外圈 52dp、头像 48dp：保留原设计余量，叠加认证/大会员角标。
         Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
-            AsyncImage(
-                model = rememberImageRequest(user.face),
-                contentDescription = user.name,
+            PendantAvatar(
+                url = user.face,
+                size = 48.dp,
+                badgeSize = 14.dp,
+                vipStatus = if (user.vip == true) 1 else 0,
+                officialType = user.officialType,
                 // 搜索用户头像按完整图片显示；Crop 会把非 1:1 头像的上下或左右切掉。
                 contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(colors.surfaceContainerHigh),
             )
         }
         Spacer(Modifier.width(12.dp))

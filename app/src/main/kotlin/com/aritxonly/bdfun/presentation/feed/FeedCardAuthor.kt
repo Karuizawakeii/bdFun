@@ -4,14 +4,14 @@ import com.aritxonly.bdfun.navigateToSpace
 import com.aritxonly.teakui.icons.AdaptiveTeakUIIcons.Companion.current as teakIcons
 import com.aritxonly.teakui.icons.AppGlyph
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,18 +19,28 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
+import com.aritxonly.bdfun.core.model.feed.FeedDecoration
 import com.aritxonly.bdfun.core.model.feed.FeedItem
+import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -45,21 +55,21 @@ internal fun FeedCardAuthor(
 ) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
+    val showDecoration = LocalSettingsBindings.current.showDecoration
+    // 置顶动态（有 module_tag）时 PiliPlus 不叠背景卡，避免和置顶标记挤在一起。
+    val decoration = item.decoration.takeIf {
+        showDecoration && it.hasCard && item.moduleTag.isBlank()
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(34.dp)) {
-            AsyncImage(
-                model = rememberImageRequest(item.face),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape)
-                    .background(colors.surfaceContainerHigh)
-                    .clickable(interactionSource = null, indication = null) {
-                        if (item.mid > 0L) {
-                            navigateToSpace(context, item.mid)
-                        }
-                    },
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            PendantAvatar(
+                url = item.face,
+                size = 40.dp,
+                pendantUrl = item.author.pendantImage,
+                pendantOffset = 6.dp,
+                onClick = if (item.mid > 0L) {
+                    { navigateToSpace(context, item.mid) }
+                } else null,
             )
             if (live) {
                 // 动态卡片里只保留「直播中」胶囊，不再加静态粉圈；圆圈动效只属于顶部头像行。
@@ -85,30 +95,86 @@ internal fun FeedCardAuthor(
             }
         }
         Spacer(Modifier.width(9.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = item.name,
-                color = if (item.authorVip) colors.primary else colors.onBackground,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Box(modifier = Modifier.weight(1f)) {
+            Column(
                 modifier = Modifier
-                    .offset(y = 2.dp)
-                    .clickable(interactionSource = null, indication = null) {
-                        if (item.mid > 0L) {
-                            navigateToSpace(context, item.mid)
-                        }
-                    },
-            )
-            Text(
-                text = item.time,
-                color = colors.onBackgroundVariant,
-                fontSize = 11.sp,
-                modifier = Modifier.offset(x = 1.dp),
-            )
+                    .fillMaxWidth()
+                    .padding(end = if (decoration != null) CommentDecorationMetrics.CardEndReserve else 0.dp),
+            ) {
+                Text(
+                    text = item.name,
+                    color = if (item.authorVip) colors.primary else colors.onBackground,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .offset(y = 2.dp)
+                        .clickable(interactionSource = null, indication = null) {
+                            if (item.mid > 0L) {
+                                navigateToSpace(context, item.mid)
+                            }
+                        },
+                )
+                Text(
+                    text = item.time,
+                    color = colors.onBackgroundVariant,
+                    fontSize = 11.sp,
+                    modifier = Modifier.offset(x = 1.dp),
+                )
+            }
+            if (decoration != null) {
+                FeedDecorationCard(decoration)
+            }
         }
         FeedAuthorBadges(item, moreMorphState, onMore)
+    }
+}
+
+/**
+ * 动态背景卡：与 PiliPlus 的 author_panel 一致，卡片贴右、高 32dp、按原图宽高比自然缩放，
+ * 编号在卡片右缘向左 32dp 处（让开卡片自带的粉丝牌图标），单行使用数字字体。
+ */
+@Composable
+private fun BoxScope.FeedDecorationCard(decoration: FeedDecoration) {
+    // 卡片原图宽高比通常约 3:1；取不到时按 3:1 占位，拿到图片后按真实比例修正，
+    // 否则用固定比例会把图片缩在占位框中间、导致编号压在图标上。
+    var aspect by remember(decoration.cardImage) { mutableFloatStateOf(0f) }
+    val ratio = if (aspect > 0f) aspect else 3f
+    val cardWidth = with(LocalDensity.current) { (32f * ratio.coerceIn(1f, 8f)).dp }
+    Box(Modifier.matchParentSize()) {
+        AsyncImage(
+            model = rememberImageRequest(decoration.cardImage),
+            contentDescription = "动态背景",
+            contentScale = ContentScale.Fit,
+            onSuccess = { state: AsyncImagePainter.State.Success ->
+                val drawable = state.result.drawable
+                val w = drawable.intrinsicWidth
+                val h = drawable.intrinsicHeight
+                if (w > 0 && h > 0) aspect = w.toFloat() / h
+            },
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .height(32.dp)
+                .width(cardWidth),
+        )
+        if (decoration.number.isNotBlank()) {
+            val color = parseDecorationColor(decoration.color) ?: Color(DecorationLabelFallbackArgb)
+            Text(
+                text = decoration.number,
+                style = TextStyle(
+                    color = color,
+                    fontSize = 11.sp,
+                    lineHeight = 11.sp,
+                    fontFamily = DecorationNumberFontFamily,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                ),
+                maxLines = 1,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 32.dp),
+            )
+        }
     }
 }
 

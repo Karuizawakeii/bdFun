@@ -1,6 +1,7 @@
 package com.aritxonly.bdfun
 
 import com.aritxonly.bdfun.ui.AvatarAccent
+import com.aritxonly.bdfun.ui.PendantAvatar
 import com.aritxonly.bdfun.ui.rememberImageRequest
 import com.aritxonly.bdfun.ui.LiveBadge
 import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
@@ -62,6 +63,8 @@ internal fun SpaceProfileAvatar(
     val colors = MiuixTheme.colorScheme
     val profile = content.snapshot.profile.space?.profile
     val liveRoomId = content.snapshot.profile.space?.liveRoomId ?: 0L
+    val showDecoration = LocalSettingsBindings.current.showDecoration
+    val pendant = profile?.decoration?.pendantImage?.takeIf { showDecoration && it.isNotBlank() }
     val avatarModel = rememberCachedAvatarModel(content.mid, profile?.face.orEmpty())
     Box(
         modifier = Modifier
@@ -70,25 +73,40 @@ internal fun SpaceProfileAvatar(
             .then(if (liveRoomId > 0L) Modifier.clickable(onClickLabel = "进入直播间") {
                 navigateToLiveRoom(actions.context, liveRoomId)
             } else Modifier)
-            // 描边画在外侧，头像缩到 86dp：外径仍是原来的 96dp。
-            .drawBehind {
+            // 描边画在外侧，头像缩到 86dp：外径仍是原来的 96dp；有头像框时让位给挂件。
+            .then(if (pendant == null) Modifier.drawBehind {
                 drawCircle(
                     color = colors.background,
                     radius = size.minDimension / 2f - 2.5.dp.toPx(),
                     style = Stroke(width = 5.dp.toPx()),
                 )
-            },
+            } else Modifier),
+        contentAlignment = Alignment.Center,
     ) {
-        AsyncImage(
-            model = avatarModel,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(86.dp)
-                .align(Alignment.Center)
-                .clip(CircleShape)
-                .background(Color.White),
-        )
+        if (pendant != null) {
+            // 与 PiliPlus 用户信息卡一致：头像 86dp、挂件缩 12dp、角标 20dp。
+            PendantAvatar(
+                url = profile?.face.orEmpty(),
+                size = 86.dp,
+                pendantUrl = pendant,
+                pendantOffset = 12.dp,
+                badgeSize = 20.dp,
+                vipStatus = if (profile?.vip == true) 1 else 0,
+                officialType = profile?.officialType ?: -1,
+                showPendant = true,
+            )
+        } else {
+            AsyncImage(
+                model = avatarModel,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(86.dp)
+                    .align(Alignment.Center)
+                    .clip(CircleShape)
+                    .background(Color.White),
+            )
+        }
         // 头像右侧的浅色弧线 + 小圆点：与「我的」页共用同一份等比点缀。
         if (liveRoomId > 0L) {
             val progress = if (LocalSettingsBindings.current.animationsEnabled) {
@@ -101,7 +119,7 @@ internal fun SpaceProfileAvatar(
             } else null
             AvatarAccent(outerSize = 96.dp, liveProgress = progress)
             LiveBadge()
-        } else {
+        } else if (pendant == null) {
             AvatarAccent(outerSize = 96.dp)
         }
     }

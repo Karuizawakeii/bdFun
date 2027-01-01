@@ -25,12 +25,14 @@ class BiliLiveMessageDecoder : LiveMessageDecoder {
         }
     }
 
-    private fun emoteUrl(item: JSONObject?): String {
-        val raw = item?.optString("url").orEmpty().trim()
+    private fun emoteUrl(item: JSONObject?): String = normalizeMessageUrl(item?.optString("url").orEmpty())
+
+    private fun normalizeMessageUrl(raw: String): String {
+        val trimmed = raw.trim()
         return when {
-            raw.startsWith("//") -> "https:$raw"
-            raw.startsWith("http://") -> "https://" + raw.removePrefix("http://")
-            raw.startsWith("https://") -> raw
+            trimmed.startsWith("//") -> "https:$trimmed"
+            trimmed.startsWith("http://") -> "https://" + trimmed.removePrefix("http://")
+            trimmed.startsWith("https://") -> trimmed
             else -> ""
         }
     }
@@ -148,7 +150,8 @@ class BiliLiveMessageDecoder : LiveMessageDecoder {
 
     private fun parseSuperChat(json: JSONObject, id: Long): LiveChatMessage? {
         val data = json.optJSONObject("data") ?: return null
-        val uname = data.optJSONObject("user_info")?.optString("uname").orEmpty()
+        val userInfo = data.optJSONObject("user_info")
+        val uname = userInfo?.optString("uname").orEmpty()
         val message = data.optString("message")
         val price = data.optInt("price", 0)
         if (uname.isBlank() || message.isBlank()) return null
@@ -158,6 +161,8 @@ class BiliLiveMessageDecoder : LiveMessageDecoder {
             uname = uname,
             text = message,
             amountText = if (price > 0) "￥$price" else null,
+            avatar = normalizeMessageUrl(userInfo?.optString("face").orEmpty()),
+            faceFrame = normalizeMessageUrl(userInfo?.optString("face_frame").orEmpty()),
         )
     }
 

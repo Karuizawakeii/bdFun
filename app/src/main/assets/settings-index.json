@@ -667,6 +667,20 @@
         "title": "评论区",
         "settings": [
           {
+            "pref_name": "show_decoration",
+            "type": "switch",
+            "title": "显示装扮",
+            "subtitle": "头像框、评论背景卡、动态背景卡等个性装扮",
+            "default": true
+          },
+          {
+            "pref_name": "show_fans_medal",
+            "type": "switch",
+            "title": "显示粉丝勋章",
+            "subtitle": "评论区昵称旁的粉丝勋章",
+            "default": true
+          },
+          {
             "pref_name": "comment_ai_block",
             "type": "switch",
             "title": "「大肥鱼」屏蔽",

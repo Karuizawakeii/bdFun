@@ -2,27 +2,41 @@ package com.aritxonly.bdfun.ui
 
 import com.aritxonly.bdfun.navigateToSpace
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aritxonly.bdfun.core.model.comment.CommentFansMedal
 import com.aritxonly.bdfun.core.model.comment.CommentItem
+import com.aritxonly.bdfun.feature.settings.presentation.LocalSettingsBindings
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun CommentRowAuthor(item: CommentItem) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
+    val showFansMedal = LocalSettingsBindings.current.showFansMedal
+    val medal = item.fansMedal?.takeIf { showFansMedal && !item.isUp && it.hasMedal }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = item.uname,
@@ -37,14 +51,18 @@ internal fun CommentRowAuthor(item: CommentItem) {
                 ),
             ),
             fontWeight = FontWeight.Normal,
-            modifier = Modifier.clickable(
-                interactionSource = null,
-                indication = null,
-            ) {
-                if (item.mid > 0L) {
-                    navigateToSpace(context, item.mid)
-                }
-            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                ) {
+                    if (item.mid > 0L) {
+                        navigateToSpace(context, item.mid)
+                    }
+                },
         )
         if (item.isUp) {
             Spacer(Modifier.width(4.dp))
@@ -64,6 +82,39 @@ internal fun CommentRowAuthor(item: CommentItem) {
             ),
             contentDescription = null,
             modifier = Modifier.size(width = 22.dp, height = 10.dp),
+        )
+        if (medal != null) {
+            Spacer(Modifier.width(4.dp))
+            CommentFansMedalChip(medal)
+        }
+    }
+}
+
+/**
+ * 评论区粉丝勋章：底色取 medal_color、文字取 medal_color_name，
+ * 字号 10sp、左右 6dp / 上下 1.5dp 内边距、圆角贴合 PiliPlus 的 MedalWidget。
+ */
+@Composable
+internal fun CommentFansMedalChip(medal: CommentFansMedal) {
+    val colors = MiuixTheme.colorScheme
+    val background = medal.color.takeIf { it != 0 }?.let(::Color) ?: colors.primary
+    val foreground = medal.nameColor.takeIf { it != 0 }?.let(::Color) ?: Color.White
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(background)
+            .padding(horizontal = 6.dp, vertical = 1.5.dp),
+    ) {
+        Text(
+            text = buildAnnotatedString {
+                append(medal.name)
+                append(" ")
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(medal.level.toString()) }
+            },
+            color = foreground,
+            fontSize = 10.sp,
+            lineHeight = 10.sp,
+            maxLines = 1,
         )
     }
 }

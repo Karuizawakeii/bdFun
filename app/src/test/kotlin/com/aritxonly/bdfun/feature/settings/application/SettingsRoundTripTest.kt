@@ -108,6 +108,8 @@ class SettingsRoundTripTest(private val case: SettingCase<*>) {
             SettingCase("bluetoothLatencyEnabled", false, true, { it.bluetoothLatencyEnabled }, { s, v -> s.bluetoothLatencyEnabled = v }),
             SettingCase("recommendWeb", false, true, { it.recommendWeb }, { s, v -> s.recommendWeb = v }),
             SettingCase("showIpLocation", true, false, { it.showIpLocation }, { s, v -> s.showIpLocation = v }),
+            SettingCase("showDecoration", true, false, { it.showDecoration }, { s, v -> s.showDecoration = v }),
+            SettingCase("showFansMedal", true, false, { it.showFansMedal }, { s, v -> s.showFansMedal = v }),
             SettingCase("showViewerCount", true, false, { it.showViewerCount }, { s, v -> s.showViewerCount = v }),
             SettingCase("showHotSearch", true, false, { it.showHotSearch }, { s, v -> s.showHotSearch = v }),
             SettingCase("showSearchHistory", true, false, { it.showSearchHistory }, { s, v -> s.showSearchHistory = v }),

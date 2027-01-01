@@ -24,6 +24,10 @@ data class CommentItem(
     val isVip get() = extras.isVip
     val pictures get() = extras.pictures
     val mentions get() = extras.mentions
+    val decoration get() = extras.decoration
+    val fansMedal get() = extras.fansMedal
+    /** 官方认证类型：0 个人、1 机构、-1 无认证（Lv6 / up 等认证不在头像角标显示）。 */
+    val officialType get() = extras.officialType
 }
 
 data class CommentExtras(
@@ -43,4 +47,10 @@ data class CommentExtras(
     val pictures: List<String> = emptyList(),
     /** 评论里 @ 到的人（content.members），用来染色并跳到对方主页。 */
     val mentions: List<CommentMention> = emptyList(),
+    /** 评论装扮：头像框与评论背景（member.user_sailing_v2 等字段）。 */
+    val decoration: CommentDecoration = CommentDecoration(),
+    /** 粉丝勋章：member.fans_detail；未佩戴或未点亮为 null。 */
+    val fansMedal: CommentFansMedal? = null,
+    /** 官方认证类型：member.official_verify.type（0 个人、1 机构、-1 无）。 */
+    val officialType: Int = -1,
 )

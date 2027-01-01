@@ -28,19 +28,14 @@ internal fun ForwardedFeedAuthor(item: FeedItem) {
     val colors = MiuixTheme.colorScheme
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        AsyncImage(
-            model = rememberImageRequest(item.face),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(colors.surfaceContainerHighest)
-                .clickable(interactionSource = null, indication = null) {
-                    if (item.mid > 0L) {
-                        navigateToSpace(context, item.mid)
-                    }
-                },
+        PendantAvatar(
+            url = item.face,
+            size = 22.dp,
+            pendantUrl = item.author.pendantImage,
+            pendantOffset = 3.dp,
+            onClick = if (item.mid > 0L) {
+                { navigateToSpace(context, item.mid) }
+            } else null,
         )
         Spacer(Modifier.width(6.dp))
         Text(

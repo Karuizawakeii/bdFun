@@ -59,6 +59,9 @@ internal fun parseComment(
             isVip = member?.optJSONObject("vip")?.optInt("vipStatus", 0) == 1,
             pictures = pictures,
             mentions = mentions,
+            decoration = parseDecoration(member),
+            fansMedal = parseFansMedal(member),
+            officialType = member?.optJSONObject("official_verify")?.optInt("type", -1) ?: -1,
             previewReplies = if (depth < 1) {
             reply.optJSONArray("replies")?.objects()
                 ?.take(3)
@@ -70,3 +73,65 @@ internal fun parseComment(
         ),
     )
 }
+
+/**
+ * 评论装扮：member.user_sailing_v2 里的 pendant（头像框）与 card_bg（评论背景卡）。
+ * 旧账号/旧响应可能只在 user_sailing（cardbg）或 member.pendant 里给出，按新版到旧版依次回退；
+ * 任一字段都没有或图片为空时返回空装扮，界面照常显示普通评论。
+ */
+private fun parseDecoration(member: JSONObject?): CommentDecoration {
+    if (member == null) return CommentDecoration()
+    val sailingV2 = member.optJSONObject("user_sailing_v2")
+    val sailing = member.optJSONObject("user_sailing")
+    val pendant = listOf(
+        sailingV2?.optJSONObject("pendant"),
+        sailing?.optJSONObject("pendant"),
+        member.optJSONObject("pendant"),
+    ).firstOrNull { it != null && (it.s("image").isNotBlank() || it.s("image_enhance").isNotBlank()) }
+    val card = listOf(
+        sailingV2?.optJSONObject("card_bg"),
+        sailing?.optJSONObject("cardbg"),
+        sailing?.optJSONObject("cardbg_with_focus"),
+    ).firstOrNull { it != null && it.s("image").isNotBlank() }
+    val fan = card?.optJSONObject("fan")
+    val pendantImage = pendant?.s("image").orEmpty().ifBlank { pendant?.s("image_enhance").orEmpty() }
+    return CommentDecoration(
+        pendantImage = decorationUrl(pendantImage),
+        pendantName = pendant?.s("name").orEmpty(),
+        cardImage = decorationUrl(card?.s("image").orEmpty()),
+        cardNumber = fan?.s("num_desc").orEmpty(),
+        cardNumberPrefix = fan?.s("num_prefix").orEmpty(),
+        cardNumberColor = fan?.s("color").orEmpty(),
+        cardName = card?.s("name").orEmpty(),
+        isFan = fan?.optInt("is_fan", 0) == 1,
+    )
+}
+
+/** 装扮图只补全协议，不拼 @ 尺寸参数：挂件与背景卡本身带透明通道，缩略参数可能转成有损/不透明格式。 */
+internal fun decorationUrl(raw: String): String = when {
+    raw.isBlank() -> ""
+    raw.startsWith("//") -> "https:$raw"
+    raw.startsWith("http://") -> "https://${raw.removePrefix("http://")}"
+    else -> raw
+}
+
+/**
+ * 粉丝勋章：member.fans_detail 的 medal_name / level / medal_color / medal_color_name。
+ * 颜色在接口里是十进制 ARGB（可能超出 Int 范围），按 Long 读取后再截成 Int；
+ * 未点亮（level <= 0）或没有名称时不显示。
+ */
+private fun parseFansMedal(member: JSONObject?): CommentFansMedal? {
+    val fans = member?.optJSONObject("fans_detail") ?: return null
+    val name = fans.s("medal_name").trim()
+    val level = fans.optInt("level", 0)
+    if (name.isBlank() || level <= 0) return null
+    val color = fans.optLong("medal_color", 0L).toInt().let(::normalizeMedalColor)
+        .takeIf { it != 0 }
+        ?: fans.optLong("medal_color_start", 0L).toInt().let(::normalizeMedalColor)
+    val nameColor = fans.optLong("medal_color_name", 0L).toInt().let(::normalizeMedalColor)
+        .takeIf { it != 0 } ?: color
+    return CommentFansMedal(name = name, level = level, color = color, nameColor = nameColor)
+}
+
+private fun normalizeMedalColor(argb: Int): Int =
+    if (argb == 0) 0 else if ((argb ushr 24) == 0) argb or 0xFF000000.toInt() else argb

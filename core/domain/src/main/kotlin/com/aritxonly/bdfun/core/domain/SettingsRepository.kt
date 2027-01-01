@@ -146,6 +146,10 @@ interface DanmakuSettings {
 
 interface MessageSettings {
     var showIpLocation: Boolean
+    /** 是否显示个性装扮：头像框、评论背景卡、动态背景卡、认证角标与直播头像框等；默认开启（与 PiliPlus 一致）。 */
+    var showDecoration: Boolean
+    /** 评论区是否显示粉丝勋章（独立于装扮总开关，与 PiliPlus 的 showMedal 一致）；默认开启。 */
+    var showFansMedal: Boolean
     var sentHistoryEntry: Boolean
     /** 评论区 AI 人格账号（「大肥鱼」类）屏蔽总开关；默认关闭，不改变现有阅读体验。 */
     var commentAiBlockEnabled: Boolean

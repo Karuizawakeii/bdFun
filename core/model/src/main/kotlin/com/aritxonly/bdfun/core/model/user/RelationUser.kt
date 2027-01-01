@@ -5,6 +5,8 @@ data class RelationUser(
     val mid: Long, val name: String, val face: String, val sign: String,
     val attribute: Int? = null,
     val vip: Boolean? = null,
+    /** 官方认证类型（official_verify.type）：0 个人、1 机构、-1 无。 */
+    val officialType: Int = -1,
 ) {
     val followed: Boolean get() = attribute == 2 || attribute == 4 || attribute == 6
 }

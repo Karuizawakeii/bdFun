@@ -51,6 +51,10 @@ internal data class CommentImageAncestor(
     val avatar: Bitmap?,
     val pictures: List<Bitmap>,
     val emotes: Map<String, Bitmap>,
+    /** 头像框位图（未开启装扮或未佩戴时为 null）。 */
+    val pendant: Bitmap? = null,
+    /** 评论背景卡位图（未开启装扮或未佩戴时为 null）。 */
+    val card: Bitmap? = null,
 )
 
 /** 评论卡片渲染数据；预览和保存共用同一组位图、动图帧与排版参数。 */
@@ -67,6 +71,12 @@ internal data class CommentImageCardData(
     val dark: Boolean = false,
     /** 楼中楼完整评论链（根评论在最前，最后一项是当前回复的直接上级）。 */
     val ancestors: List<CommentImageAncestor> = emptyList(),
+    /** 当前评论的头像框位图（未开启装扮或未佩戴时为 null）。 */
+    val pendant: Bitmap? = null,
+    /** 当前评论的评论背景卡位图（未开启装扮或未佩戴时为 null）。 */
+    val card: Bitmap? = null,
+    /** 是否绘制评论区粉丝勋章（独立于装扮总开关，对应「显示粉丝勋章」）。 */
+    val showFansMedal: Boolean = true,
 ) {
     val isAnimated: Boolean get() = animations.any { it != null }
 }
@@ -83,15 +93,24 @@ internal object CommentImageSaver {
     suspend fun prepare(
         context: Context, item: CommentItem, title: String, coverUrl: String, videoPubdate: Long = 0L,
         extraEmotes: Map<String, String> = emptyMap(), dark: Boolean = false, ancestors: List<CommentItem> = emptyList(),
+        showDecoration: Boolean = true, showFansMedal: Boolean = true,
     ): CommentImageCardData = withContext(Dispatchers.IO) {
         val neededEmotes = selectEmotes(item.message, item.emotes, extraEmotes)
         val ancestorEmoteKeys = ancestors.map { selectEmotes(it.message, it.emotes, extraEmotes) }
         coroutineScope {
             val cover = async { loadBitmap(context, coverUrl) }
             val avatar = async { loadBitmap(context, item.avatar) }
+            val pendant = async { loadDecoration(context, item.decoration.pendantImage, showDecoration) }
+            val card = async { loadDecoration(context, item.decoration.cardImage, showDecoration) }
             val pictures = async { item.pictures.take(9).map { loadPicture(context, it) } }
             val emotes = async { loadEmoteBitmaps(context, neededEmotes) }
             val ancestorAvatars = ancestors.map { async { loadBitmap(context, it.avatar) } }
+            val ancestorPendants = ancestors.map { ancestor ->
+                async { loadDecoration(context, ancestor.decoration.pendantImage, showDecoration) }
+            }
+            val ancestorCards = ancestors.map { ancestor ->
+                async { loadDecoration(context, ancestor.decoration.cardImage, showDecoration) }
+            }
             val ancestorPictures = ancestors.map { ancestor ->
                 async { ancestor.pictures.take(9).map { loadStaticPicture(context, it) }.filterNotNull() }
             }
@@ -116,10 +135,21 @@ internal object CommentImageSaver {
                         avatar = ancestorAvatars[index].await(),
                         pictures = ancestorPictures[index].await(),
                         emotes = ancestorEmotes[index].await(),
+                        pendant = ancestorPendants[index].await(),
+                        card = ancestorCards[index].await(),
                     )
                 },
+                pendant = pendant.await(),
+                card = card.await(),
+                showFansMedal = showFansMedal,
             )
         }
+    }
+
+    /** 装扮位图按静态图加载；关闭「显示评论装扮」或地址为空时跳过。 */
+    private suspend fun loadDecoration(context: Context, url: String, enabled: Boolean): Bitmap? {
+        if (!enabled || url.isBlank()) return null
+        return loadStaticPicture(context, url)
     }
 
     /** 只下载正文里实际出现的表情：优先评论自带 URL，其次全局表情表。 */

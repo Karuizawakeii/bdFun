@@ -131,4 +131,18 @@ class LibraryResponseMapperTest {
         assertEquals(2, page.nextPage)
         assertNull(mapGroupMembers(rows, 40, 2).nextPage)
     }
+
+    @Test fun relationUsersKeepOfficialVerifyType() {
+        val data = JSONObject().put(
+            "list",
+            JSONArray()
+                .put(JSONObject().put("mid", 1).put("uname", "个人").put("face", "//img/a.jpg")
+                    .put("official_verify", JSONObject().put("type", 0)))
+                .put(JSONObject().put("mid", 2).put("uname", "机构").put("face", "//img/b.jpg")
+                    .put("official_verify", JSONObject().put("type", 1)))
+                .put(JSONObject().put("mid", 3).put("uname", "普通").put("face", "//img/c.jpg")),
+        )
+        val users = mapRelationPage(data, null, { false }, 1).items
+        assertEquals(listOf(0, 1, -1), users.map { it.officialType })
+    }
 }

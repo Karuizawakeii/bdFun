@@ -72,11 +72,18 @@ class BiliLiveMessageDecoderMedalTest {
         assertNull(BiliLiveMessageDecoder().decode("""{"cmd":"DANMU_MSG","info":[]}""", 2))
     }
     @Test fun superChatUsesLiveProtocolFields() {
-        val raw = """{"cmd":"SUPER_CHAT_MESSAGE","data":{"price":30,"message":"加油","user_info":{"uname":"观众"}}}"""
+        val raw = """{"cmd":"SUPER_CHAT_MESSAGE","data":{"price":30,"message":"加油","user_info":{"uname":"观众","face":"//i0.hdslb.com/bfs/face/a.jpg","face_frame":"http://i0.hdslb.com/bfs/garb/frame.png"}}}"""
         val message = BiliLiveMessageDecoder().decode(raw, 42)!!
         assertEquals(com.aritxonly.bdfun.core.model.live.LiveChatKind.SUPER_CHAT, message.kind)
         assertEquals("观众", message.uname)
         assertEquals("加油", message.text)
         assertEquals("￥30", message.amountText)
+        assertEquals("https://i0.hdslb.com/bfs/face/a.jpg", message.avatar)
+        assertEquals("https://i0.hdslb.com/bfs/garb/frame.png", message.faceFrame)
+        val plain = BiliLiveMessageDecoder().decode(
+            """{"cmd":"SUPER_CHAT_MESSAGE","data":{"price":30,"message":"加油","user_info":{"uname":"观众"}}}""", 43,
+        )!!
+        assertEquals("", plain.avatar)
+        assertEquals("", plain.faceFrame)
     }
 }
