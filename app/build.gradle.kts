@@ -61,7 +61,9 @@ android {
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = pkgOverride ?: "com.aritxonly.bdfun"
+        // 改用独立包名，避免与上游 QxTeak/bdFun（com.aritxonly.bdfun）构建互相覆盖安装；
+        // namespace/代码包保持 com.aritxonly.bdfun 不变，仅安装身份区分。
+        applicationId = pkgOverride ?: "com.sankarea.bdfun"
         // miuix-blur 鐨?RuntimeShader 璺緞鍩虹嚎
         minSdk = 33
         testInstrumentationRunner = "com.aritxonly.bdfun.PrivateChatLaunchRegression"
