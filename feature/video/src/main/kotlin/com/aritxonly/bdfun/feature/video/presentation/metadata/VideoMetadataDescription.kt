@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,7 +58,14 @@ internal fun VideoMetadataIdentifier(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text = bvid, color = colors.onBackgroundVariant, fontSize = 12.sp)
-        Spacer(Modifier.weight(1f))
+        if (detail != null && detail.argueMsg.isNotBlank()) {
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f)) {
+                VideoContentDeclaration(detail)
+            }
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
         if (description.expandable) {
             Box(
                 modifier = Modifier.size(width = 34.dp, height = 24.dp),

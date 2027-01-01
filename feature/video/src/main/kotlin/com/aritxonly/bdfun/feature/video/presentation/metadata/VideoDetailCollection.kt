@@ -21,7 +21,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.videoDetailCollectio
         item(key = "collection-card") {
             Column(
                 modifier = Modifier.descriptionWave(3).fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = videoSectionGap),
             ) {
                 VideoCollectionCard(
                     title = detail.seasonTitle.ifBlank { detail.title },

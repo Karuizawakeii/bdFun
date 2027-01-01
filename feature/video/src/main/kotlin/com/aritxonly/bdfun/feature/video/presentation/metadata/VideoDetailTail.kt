@@ -11,15 +11,17 @@ import com.aritxonly.bdfun.core.model.video.VideoItem
 import com.aritxonly.bdfun.core.model.video.VideoPage
 
 fun androidx.compose.foundation.lazy.LazyListScope.videoDetailTail(
-    detail: VideoDetail?, metaReady: Boolean, currentCid: Long, error: String?, related: List<VideoItem>,
+    detail: VideoDetail?, metaReady: Boolean, currentCid: Long, error: String?, relatedAndMusic: Pair<List<VideoItem>, List<com.aritxonly.bdfun.core.model.video.VideoMusic>>,
     textColor: Color,
     onPage: (VideoPage) -> Unit, onRelated: (VideoItem) -> Unit, slots: VideoDetailTailSlots,
     maxSheetHeight: androidx.compose.ui.unit.Dp,
     subscription: VideoCollectionSubscription? = null,
     onCollectionPage: (VideoPage) -> Unit = onPage,
 ) {
+    val (related, music) = relatedAndMusic
     videoDetailPages(detail, metaReady, currentCid, onPage, slots, maxSheetHeight)
     videoDetailCollection(detail, metaReady, currentCid, onCollectionPage, slots, maxSheetHeight, subscription)
+    if (metaReady && music.isNotEmpty()) item(key = "video_music") { VideoMusicCapsules(music, slots) }
     if (error != null) {
         item(key = "error") {
             Text(

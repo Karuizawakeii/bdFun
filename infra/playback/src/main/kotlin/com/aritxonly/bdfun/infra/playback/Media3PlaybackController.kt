@@ -26,10 +26,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 @OptIn(UnstableApi::class)
 class Media3PlaybackController(
     context: Context,
-    decoderMode: Int,
-    private val buffering: com.aritxonly.bdfun.core.domain.buffering.BufferSession,
+    engine: VideoEngine,
     private val bufferOptions: () -> Pair<String, Boolean>,
-    loudnessEq: Boolean,
     diagnosticLog: ((String) -> Unit)? = null,
     concurrentPlayback: kotlinx.coroutines.flow.Flow<Boolean> = kotlinx.coroutines.flow.emptyFlow(),
 ) : PlaybackController {
@@ -37,8 +35,9 @@ class Media3PlaybackController(
     override val transferredBytes: Long get() = receivedBytes.get()
     private val transferCounter = PlaybackTransferCounter(receivedBytes)
     private val appContext = context.applicationContext
-    private val network = PlaybackNetworkMonitor(appContext, diagnosticLog)
-    val player: ExoPlayer = buildPlayer(appContext, decoderMode, buffering, loudnessEq, diagnosticLog, network)
+    private val buffering = engine.buffering
+    private val network = engine.network
+    val player: ExoPlayer = engine.player
     private val diagnostics = diagnosticLog?.let { PlaybackDiagnostics(appContext, it) }
     private val mutableState = MutableStateFlow(PlaybackSnapshot())
     override val state = mutableState.asStateFlow()

@@ -73,6 +73,7 @@ fun PlayerSurface(
                     host.bind {
                         playback.createOutput(host.context).also { playerViewRef = it }
                     }
+                    host.currentOutput?.mirrored = ui.fsMirror.value && !directSurface
                 },
                 onRelease = { host -> host.dispose() },
             )
@@ -153,14 +154,13 @@ private fun PortraitVideoShade(ui: VideoPlayerUiStateHolder) {
 }
 
 private fun Modifier.playerPictureTransform(ui: VideoPlayerUiStateHolder): Modifier {
-    val fsMirror by ui.fsMirror
     var videoScale by ui.videoScale
     var videoRotation by ui.videoRotation
     var videoOffset by ui.videoOffset
     return this
         .fillMaxSize()
         .graphicsLayer {
-            scaleX = (if (fsMirror) -1f else 1f) * videoScale
+            scaleX = videoScale
             scaleY = videoScale
             rotationZ = videoRotation
             translationX = videoOffset.x

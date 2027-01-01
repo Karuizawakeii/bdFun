@@ -12,7 +12,6 @@ import com.aritxonly.bdfun.input.setContent
 import androidx.lifecycle.lifecycleScope
 import com.aritxonly.bdfun.ui.LocalVideoPageState
 import androidx.activity.viewModels
-import androidx.compose.runtime.PausableMonotonicFrameClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -21,11 +20,13 @@ open class VideoActivity : OneTakeActivity() {
     override val managesOrientationOnConfigurationChange = true
     internal val browsing by viewModels<com.aritxonly.bdfun.ui.VideoBrowsingViewModel>()
     internal val videoBlur = com.aritxonly.bdfun.ui.VideoBlurSampler()
+    private var openingPlayer: AutoCloseable? = null
+    internal var returnDisposal: ReturnDisposal? = null
+    internal var closingOutput: java.lang.ref.WeakReference<com.aritxonly.bdfun.playback.Media3VideoOutput>? = null
     private val pageState by lazy { AppGraph.videoPageState(lifecycleScope) }
     private val VideoPageBus get() = pageState
     private val PlayerUiState get() = pageState.playerUi
     private val VideoOrientationLock get() = pageState.orientation
-
 
     // ---- 自己监听传感器决定横竖屏 ----
     private var splitSystemBars = false
@@ -33,17 +34,16 @@ open class VideoActivity : OneTakeActivity() {
     private var pipMode by windowState.pipMode
     private var closingPip = false
     private var enteringPip = false
+    private val pip = VideoPipController(this)
 
-    // 系统确认请求与配置回调之间也可能打开另一视频，提前登记以覆盖这段窗口。
     internal fun requestVideoPip(): Boolean {
         if (isFinishing || isDestroyed || closingPip) return false
         if (enteringPip || isInPictureInPictureMode) return true
         enteringPip = true
         val accepted = runCatching {
-            enterPictureInPictureMode(android.app.PictureInPictureParams.Builder()
-                .setAspectRatio(android.util.Rational(16, 9)).build())
+            enterPictureInPictureMode(buildPipParams(pip.prepareForEnter(), pip.action))
         }.getOrDefault(false)
-        if (!accepted) enteringPip = false
+        if (!accepted) { enteringPip = false; pip.onExit() }
         if (accepted && enteringPip && !closingPip) registerPip()
         return accepted
     }
@@ -238,11 +238,13 @@ open class VideoActivity : OneTakeActivity() {
         window.releaseVideoBrightness()
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         enteringPip = false
+        if (!isInPictureInPictureMode) pip.onExit()
         if (closingPip || isFinishing || isDestroyed) return
         pipMode = isInPictureInPictureMode
         val pages = AppGraph.pictureInPicturePages
         if (isInPictureInPictureMode) {
             registerPip()
+            pip.onEnter()
             return
         }
         pages.exit(this)
@@ -260,6 +262,7 @@ open class VideoActivity : OneTakeActivity() {
     private fun closePictureInPicturePage(removeTask: Boolean) {
         if (closingPip || isFinishing || isDestroyed) return
         closingPip = true
+        pip.onExit()
         AppGraph.pictureInPicturePages.exit(this)
         val background = com.aritxonly.bdfun.ui.BackgroundPlayback
         if (background.ownsForeground(this)) background.cancelHandOff()
@@ -283,6 +286,8 @@ open class VideoActivity : OneTakeActivity() {
         super.onStop()
     }
     override fun onDestroy() {
+        openingPlayer?.close()
+        pip.onExit()
         motionClock?.resume()
         if (isFinishing) discardTransitionParents()
         AppGraph.pictureInPicturePages.exit(this)
@@ -316,7 +321,7 @@ open class VideoActivity : OneTakeActivity() {
             )
         }
     }
-    private var motionClock: PausableMonotonicFrameClock? = null
+    private var motionClock: OneTakeFrameClock? = null
     internal fun holdDetailUpdates() {
         motionClock?.pause()
     }
@@ -333,19 +338,7 @@ open class VideoActivity : OneTakeActivity() {
         // 同理：旧视频页若还在画中画小窗里，新视频页打开时把它关掉。
         AppGraph.pictureInPicturePages.closeOthers(this)
         applyVideoEdgeToEdge()
-        if (android.os.Build.VERSION.SDK_INT >= 33 && !AppGraph.settings.notifAsked) {
-            val granted = checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                AppGraph.settings.notifAsked = true
-                runCatching {
-                    requestPermissions(
-                        arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),
-                        1001,
-                    )
-                }
-            }
-        }
+        requestPlaybackNotificationPermission()
         val isLoggedIn = AppGraph.loginStatus::isLoggedIn
         val settings = AppGraph.settings
         val route = readRouteIntent(intent) as? com.aritxonly.bdfun.core.navigation.Route.Video
@@ -360,8 +353,12 @@ open class VideoActivity : OneTakeActivity() {
             !oneTakeRunning || route?.snapshot == null || this is PortraitFeedActivity ||
                 route.commentRoot > 0L || route.commentTarget > 0L || settings.defaultVideoComments
         )
+        if (!transitionReady.value && settings.autoPlay) openingPlayer = AppGraph.prepareOpeningPlayer(this)
         motionClock = installOneTakeTransitionClock(transitionReady)
         setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.lifecycle.compose.LocalLifecycleOwner provides this@VideoActivity,
+            ) {
             com.aritxonly.bdfun.ui.PhotoViewerRoot(animationsEnabled = settings.animationsEnabled) {
             val morphMenu = androidx.compose.runtime.remember {
                 com.aritxonly.teakui.navigation.TeakMorphMenuController()
@@ -395,6 +392,8 @@ open class VideoActivity : OneTakeActivity() {
             }
             }
             }
+            }
         }
+        if (motionClock != null && this !is PortraitFeedActivity) installReturnDisposal()
     }
 }

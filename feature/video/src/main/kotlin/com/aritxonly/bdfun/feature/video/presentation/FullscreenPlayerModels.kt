@@ -88,6 +88,7 @@ data class FullscreenVideoInfo(
     val onlineText: String,
     val onlineCount: Long,
     val cover: String,
+    val authorMid: Long = 0L,
     val authorSummary: String = "",
     val authorFollowers: Long = 0,
     val authorVideos: Long = 0,
@@ -240,6 +241,7 @@ data class FullscreenNavigationActions(
 data class FullscreenSocialActions(
     val onLike: () -> Unit,
     val onShare: () -> Unit,
+    val onCreateFolder: () -> Unit,
     val onToggleFolder: (Long) -> Unit,
     val onRequestFavorites: () -> Unit,
     val onSendDanmaku: () -> Unit,

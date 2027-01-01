@@ -27,12 +27,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aritxonly.bdfun.core.model.video.VideoDetail
-import com.aritxonly.teakui.icons.AppGlyph
-import com.kyant.shapes.Capsule
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun VideoMetadataAuthor(content: VideoMetadataContent, interaction: com.aritxonly.bdfun.feature.video.application.VideoInteractionState, actions: VideoMetadataActions, appearance: VideoMetadataAppearance, slots: VideoMetadataSlots) {
+internal fun VideoMetadataAuthor(
+    content: VideoMetadataContent,
+    interaction: com.aritxonly.bdfun.feature.video.application.VideoInteractionState,
+    actions: VideoMetadataActions,
+    appearance: VideoMetadataAppearance,
+    slots: VideoMetadataSlots,
+) {
     val colors = MiuixTheme.colorScheme
     VideoAuthorRow(
         identity = VideoAuthorIdentity(
@@ -40,6 +44,7 @@ internal fun VideoMetadataAuthor(content: VideoMetadataContent, interaction: com
             content.detail?.ownerFace ?: content.video.ownerFace,
             videoAuthorSummary(content.upFollowers, content.upVideos, content.detail),
             interaction.followed, content.upFollowers, content.upVideos, interaction.mutual,
+            mid = content.detail?.ownerMid?.takeIf { it > 0L } ?: content.video.ownerMid,
         ),
         palette = VideoAuthorPalette(
             membershipNameColor(content.detail?.ownerMid?.takeIf { it > 0L } ?: content.video.ownerMid, colors.onBackground),
@@ -58,7 +63,7 @@ internal fun videoAuthorSummary(followers: Long, videos: Long, detail: VideoDeta
 
 internal data class VideoAuthorIdentity(
     val name: String, val face: String, val summary: String, val followed: Boolean,
-    val followers: Long = 0, val videos: Long = 0, val mutual: Boolean = false,
+    val followers: Long = 0, val videos: Long = 0, val mutual: Boolean = false, val mid: Long = 0L,
 )
 internal data class VideoAuthorPalette(val text: Color, val secondary: Color, val surface: Color, val accent: Color)
 
@@ -125,7 +130,7 @@ internal fun VideoAuthorRow(
             }
         }
         Spacer(Modifier.width(10.dp))
-        com.aritxonly.bdfun.design.FollowChip(
+        com.aritxonly.bdfun.design.FollowChip(mid = identity.mid,
             label = when { !identity.followed -> "关注"; identity.mutual -> "已互关"; else -> "已关注" },
             followed = identity.followed, surface = palette.surface, accent = palette.accent,
             secondary = palette.secondary, onClick = { tapFeedback(); onFollow() },

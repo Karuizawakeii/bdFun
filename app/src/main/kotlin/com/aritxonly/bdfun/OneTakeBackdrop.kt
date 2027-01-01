@@ -57,8 +57,25 @@ internal class OneTakeBackdrop(context: Context, private val image: Bitmap) : Vi
         invalidate()
     }
 
+    private var live = false
+    private var offsetX = 0f
+    private var offsetY = 0f
+
+    fun revealList(x: Float, y: Float) {
+        if (live && offsetX == x && offsetY == y) return
+        live = true
+        offsetX = x
+        offsetY = y
+        invalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
-        if (radius < SAMPLE || !canvas.isHardwareAccelerated) {
+        if (live) {
+            val checkpoint = canvas.save()
+            canvas.translate(offsetX, offsetY)
+            sourceMask?.let { canvas.drawPath(it, maskPaint) }
+            canvas.restoreToCount(checkpoint)
+        } else if (radius < SAMPLE || !canvas.isHardwareAccelerated) {
             canvas.drawBitmap(image, null, bounds, paint)
             sourceMask?.let { canvas.drawPath(it, maskPaint) }
         } else {

@@ -88,7 +88,12 @@ class JsonSettingsIndexCodecTest {
         // 2026-11-30：默认清晰度一项拆成无线/移动两项（+1），总数 82。
         // 本次修改前的索引有 96 项，将系统动态配色并入色彩风格后剩 95 项。
         // 弹幕快捷选择、旧版图标及三个独立的「我的」开关。
-        assertEquals(102, index.settings.size)
+        assertEquals(106, index.settings.size)
+        val music = index.settings.getValue("show_video_music")
+        assertEquals("switch", music.type)
+        assertEquals(SettingValue.Flag(true), music.default)
+        assertEquals(SettingValue.Flag(true), index.settings.getValue("predictive_back").default)
+        assertEquals("huocai250", index.settings.getValue("contributor_huocai250").title)
         assertTrue(index.settings.keys.containsAll(listOf("dm_quick_select", "launcher_icon_mode", "dynamic_default_tab")))
         listOf("recent_likes", "subscriptions", "following").forEach { key ->
             val entry = index.settings.getValue(key)

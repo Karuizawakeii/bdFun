@@ -22,7 +22,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,7 +68,6 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
         ) {
             items(entries, key = { it.id }) { entry ->
                 val oneTake = rememberOneTakeAnchor()
-                val cacheRadiusPx = with(LocalDensity.current) { 10.dp.toPx() }
                 val playable = remember(entry.id, entry.coverPath, entry.videoPath, entry.audioPath) {
                     queue.video(entry)
                 }
@@ -80,7 +78,7 @@ internal fun CacheScreen(queue: DownloadQueueStateHolder, batch: CacheBatchState
                     video = playable,
                     modifier = Modifier.animateItem().then(oneTake.modifier)
                         .teakParticleAnchor(particle, entry.id, colors.surfaceContainerHigh),
-                    onOpen = {
+                    onOpen = { cacheRadiusPx ->
                         oneTake.open(
                             context = context,
                             video = playable,
