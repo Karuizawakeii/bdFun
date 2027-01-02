@@ -43,7 +43,11 @@ class IncomingVideoLinkStateHolder(private val resolver: VideoLinkResolver) {
         currentCoroutineContext().ensureActive()
         if (closed) return null
         return when (result) {
-            is VideoLinkResolution.Resolved -> Route.Video(bvid = result.bvid)
+            is VideoLinkResolution.Resolved -> Route.Video(
+                bvid = result.bvid,
+                commentRoot = result.comment?.rootRpid ?: 0L,
+                commentTarget = result.comment?.targetRpid ?: 0L,
+            )
             VideoLinkResolution.Unresolved -> null
         }
     }

@@ -64,6 +64,15 @@ class IncomingVideoLinkStateHolderTest {
         val holder = IncomingVideoLinkStateHolder(fake)
         assertEquals(Route.Video(bvid = first), holder.resolve(holder.begin("https://b23.tv/test")!!))
     }
+    @Test fun resolvedCommentLinkCarriesCommentFocusIntoVideoRoute() = runBlocking {
+        val fake = Fake().apply { result = VideoLinkResolution.Resolved(first, VideoCommentLink(45L, 67L)) }
+        val holder = IncomingVideoLinkStateHolder(fake)
+        val url = "https://www.bilibili.com/video/$first?comment_on=1&comment_root_id=45&comment_secondary_id=67#reply67"
+        assertEquals(
+            Route.Video(bvid = first, commentRoot = 45L, commentTarget = 67L),
+            holder.resolve(holder.begin(url)!!),
+        )
+    }
     @Test fun differentRequestsRemainParallelAndNavigateInCompletionOrder() = runBlocking {
         val a = CompletableDeferred<Unit>(); val b = CompletableDeferred<Unit>()
         val resolver = VideoLinkResolver { text ->

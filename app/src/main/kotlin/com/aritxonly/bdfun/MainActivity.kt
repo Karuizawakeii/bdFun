@@ -203,7 +203,11 @@ open class MainActivity : BdFunActivity() {
                 val video = key ?: uri.getQueryParameter("bvid") ?: uri.getQueryParameter("aid") ?: return
                 val value = if (video.toLongOrNull() != null) "av$video" else video
                 if (Regex("(?i)(av[1-9][0-9]*|BV[A-Za-z0-9]{10})").matches(value)) {
-                    incomingLinks.begin("https://www.bilibili.com/video/$value", explicit = true)?.let(::openLink)
+                    // 客户端路由也带评论定位：comment_root_id / comment_secondary_id 在查询串里，
+                    // 分享的评论链接还带 #reply<rpid> 锚点，转成网页链接时一并保留。
+                    val query = uri.encodedQuery?.takeIf { it.isNotBlank() }?.let { "?$it" }.orEmpty()
+                    val fragment = uri.encodedFragment?.takeIf { it.isNotBlank() }?.let { "#$it" }.orEmpty()
+                    incomingLinks.begin("https://www.bilibili.com/video/$value$query$fragment", explicit = true)?.let(::openLink)
                 }
             }
             "live" -> id?.let { navigateToLiveRoom(this, it) }

@@ -1,7 +1,7 @@
 package com.aritxonly.bdfun.core.domain
 
 sealed interface VideoLinkResolution {
-    data class Resolved(val bvid: String) : VideoLinkResolution
+    data class Resolved(val bvid: String, val comment: VideoCommentLink? = null) : VideoLinkResolution
     data object Unresolved : VideoLinkResolution
 }
 

@@ -3,6 +3,7 @@ package com.aritxonly.bdfun.infra.bili
 import java.net.HttpURLConnection
 import java.net.URL
 import java.io.IOException
+import com.aritxonly.bdfun.core.domain.VideoCommentLink
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -58,5 +59,25 @@ class VideoLinkResolverTest {
         var calls = 0
         assertNull(resolveVideoLink("https://b23.tv/start") { Connection(it, "/next${++calls}") }); assertEquals(4, calls)
         assertNull(resolveVideoLink("https://b23.tv/start") { throw IOException("offline") })
+    }
+
+    @Test fun directSharedCommentLinkKeepsCommentTargetWithoutNetwork() {
+        val url = "https://www.bilibili.com/video/$bv?comment_on=1&comment_root_id=328616933920#reply328616933920"
+        assertEquals(
+            ResolvedVideoLink(bv, VideoCommentLink(328616933920L, 328616933920L)),
+            resolveVideoLinkDetails(url) { error("network must not run") },
+        )
+    }
+
+    @Test fun shortLinkRedirectCapturesCommentParametersFromLandingUrl() {
+        val landing = "https://www.bilibili.com/video/$bv?comment_on=1&comment_root_id=45&comment_secondary_id=67#reply67"
+        val result = resolveVideoLinkDetails("https://b23.tv/AbCdE") { Connection(it, landing) }
+        assertEquals(ResolvedVideoLink(bv, VideoCommentLink(45L, 67L)), result)
+    }
+
+    @Test fun plainLinksStillResolveWithoutComment() {
+        assertEquals(ResolvedVideoLink(bv, null), resolveVideoLinkDetails("https://www.bilibili.com/video/$bv?p=2") {
+            error("network must not run")
+        })
     }
 }
