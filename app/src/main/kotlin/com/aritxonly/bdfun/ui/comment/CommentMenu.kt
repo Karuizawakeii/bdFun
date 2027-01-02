@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import com.aritxonly.bdfun.core.domain.videoCommentShareUrl
 import com.aritxonly.bdfun.core.model.comment.CommentItem
 import com.aritxonly.bdfun.feature.comment.application.CommentActionsStateHolder
 import com.aritxonly.teakui.navigation.LocalTeakMorphMenu
@@ -128,7 +129,8 @@ internal class CommentMenuStateHolder(
     fun share(item: CommentItem, panel: SharePanel) {
         if (!actions.isActive) return
         hide()
-        panel.open("${item.uname}：${item.message}\nhttps://www.bilibili.com/video/$bvid")
+        val link = videoCommentShareUrl(bvid, item.rpid, item.root)
+        panel.open("${item.uname}：${item.message}\n$link")
     }
     fun report(item: CommentItem) {
         if (!actions.isActive) return

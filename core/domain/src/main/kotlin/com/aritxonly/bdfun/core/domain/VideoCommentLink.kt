@@ -25,3 +25,16 @@ fun videoCommentLink(text: String): VideoCommentLink? {
     val resolvedTarget = secondary ?: fragment ?: resolvedRoot
     return VideoCommentLink(resolvedRoot, resolvedTarget)
 }
+
+/**
+ * 生成定位到某条评论的分享链接（与 B 站官方「复制评论链接」格式一致）：
+ * - 主评论：`video/BV...#?comment_on=1&comment_root_id=<rpid>#reply<rpid>`
+ * - 楼中楼回复：`comment_root_id=<根评论 rpid>&comment_secondary_id=<回复 rpid>#reply<回复 rpid>`
+ *
+ * [rootRpid] 传评论自身的 root 字段（主评论为 0 或自身 rpid 时按主评论处理）。
+ */
+fun videoCommentShareUrl(bvid: String, rpid: Long, rootRpid: Long = 0L): String {
+    val root = rootRpid.takeIf { it > 0L && it != rpid } ?: rpid
+    val secondary = if (root != rpid) "&comment_secondary_id=$rpid" else ""
+    return "https://www.bilibili.com/video/$bvid?comment_on=1&comment_root_id=$root$secondary#reply$rpid"
+}
